@@ -26,8 +26,9 @@ let cart = [];
 let selectedCartIds = new Set();
 // Giữ các ProductId user đã bỏ chọn để không tự tick lại khi reload giỏ.
 let daBoChonIds = new Set();
-// Backend chỉ hỗ trợ 4 phương thức này (DonHangBus.PHUONG_THUC_HOP_LE).
-const CAC_PHUONG_THUC_HO_TRO = ['COD', 'Bank', 'Momo', 'VNPay'];
+// Backend chỉ hỗ trợ các phương thức này (DonHangBus.PHUONG_THUC_HOP_LE).
+// Card = thẻ ngân hàng do VNPay hosted (VNBANK / INTCARD). Không dùng VNPay QR.
+const CAC_PHUONG_THUC_HO_TRO = ['COD', 'Bank', 'Momo', 'Card'];
 let currentUser = null;
 let orders = [];
 let sellers = [];
@@ -2438,6 +2439,12 @@ const receiverAddress = `${street}, ${wardName}, ${provinceName}`;
       } else if (Array.isArray(data.order_ids) && data.order_ids.length > 0) {
         hienThiHoaDon(data.order_ids[0]);
       }
+      // Thẻ ngân hàng: tạo URL đã ký rồi chuyển sang cổng VNPay Sandbox.
+      // IPN/return sẽ tự đổi đơn Pending → Paid, không cần seller bấm nút.
+      if (paymentMethod === 'Card' && orders.length > 0) {
+        const bankCode = document.getElementById('cardBankCode')?.value || 'VNBANK';
+        await batDauThanhToanVNPay(orders.map(o => o.order_id), bankCode);
+      }
     } else {
       showToast('❌ ' + result.message);
     }
@@ -2472,6 +2479,27 @@ async function hienThiHoaDonNhieuDon(orders, paymentMethod) {
     ${qr}`;
   document.getElementById('invoiceModal').classList.add('show');
 }
+// ── VNPay Sandbox: QR + thẻ ngân hàng hosted ──────────────────────────────
+async function batDauThanhToanVNPay(orderIds, bankCode) {
+  try {
+    const res = await fetch('/api/thanh-toan/vnpay/create-url', {
+      method : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body   : JSON.stringify({ order_ids: orderIds, bank_code: bankCode })
+    });
+    const result = await res.json();
+    if (!result.status || !result.data?.payment_url) {
+      showToast('❌ ' + (result.message || 'Không thể tạo URL thanh toán VNPay!'));
+      return;
+    }
+    showToast('🔄 Đang chuyển đến cổng thanh toán VNPay Sandbox...');
+    window.location.href = result.data.payment_url;
+  } catch (e) {
+    showToast('❌ Lỗi kết nối cổng thanh toán VNPay!');
+    console.error(e);
+  }
+}
+
 // Đổi thành tài khoản thật của bạn. bankId xem tại https://api.vietqr.io/v2/banks (cột "code")
 const BANK_HET_HAN_PHUT = 30; // phải khớp POBBY_BANK_TTL_MINUTES ở server
 const BANK_CONFIG = {
@@ -3037,9 +3065,10 @@ function togglePaymentDetails(val) {
   const laHoTro = CAC_PHUONG_THUC_HO_TRO.includes(val);
   const canhBao = document.getElementById('paymentUnsupportedNote');
   if (canhBao) canhBao.style.display = laHoTro ? 'none' : 'block';
-  document.getElementById('bankDetailsBlock').style.display = (laHoTro && val === 'Bank')    ? 'block' : 'none';
-  document.getElementById('momoBlock').style.display        = (laHoTro && val === 'Momo')    ? 'block' : 'none';
-  document.getElementById('zalopayBlock').style.display     = (laHoTro && val === 'VNPay') ? 'block' : 'none';
+  document.getElementById('bankDetailsBlock').style.display = (laHoTro && val === 'Bank') ? 'block' : 'none';
+  document.getElementById('momoBlock').style.display        = (laHoTro && val === 'Momo') ? 'block' : 'none';
+  const cardBlock = document.getElementById('cardDetailsBlock');
+  if (cardBlock) cardBlock.style.display = (laHoTro && val === 'Card') ? 'block' : 'none';
 }
 
 async function openCheckoutModal() {
@@ -3105,6 +3134,8 @@ const ORDER_STATUS_CONFIG = {
 const PAYMENT_LABEL = {
   COD : 'Thanh toán khi nhận hàng (COD)',
   Bank: 'Chuyển khoản ngân hàng',
+  VNPay: 'VNPay QR (Sandbox)',
+  Card: 'Thẻ ngân hàng qua VNPay',
 };
 
 // Mở modal lịch sử đơn hàng
@@ -5155,6 +5186,40 @@ function clearSellerVoucherMessage() {
   if (el) { el.style.display = 'none'; el.textContent = ''; }
 }
 
+function showSellerVoucherModalMessage(message, ok=false) {
+  const el = document.getElementById('sellerVoucherModalMessage');
+  if (!el) return;
+  el.style.display = 'block';
+  el.style.color = ok ? 'var(--green, #16803c)' : 'var(--red, #c0392b)';
+  el.textContent = message || '';
+}
+
+function clearSellerVoucherModalMessage() {
+  const el = document.getElementById('sellerVoucherModalMessage');
+  if (el) { el.style.display = 'none'; el.textContent = ''; }
+}
+
+function taoMaVoucherNgauNhien() {
+  return 'SALE' + Math.random().toString(36).slice(2, 6).toUpperCase();
+}
+
+function giaTriDatetimeLocal(date) {
+  const pad = n => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function toggleSellerVoucherAllProducts() {
+  const all = document.getElementById('sellerVoucherAllProducts')?.checked !== false;
+  const wrap = document.getElementById('sellerVoucherProductsWrap');
+  if (wrap) wrap.style.display = all ? 'none' : 'block';
+}
+
+async function openSellerVoucherModal() {
+  resetSellerVoucherForm();
+  document.getElementById('sellerVoucherModal')?.classList.add('show');
+  await loadSellerVoucherProducts();
+}
+
 function validateSellerVoucherForm() {
   const code = (document.getElementById('sellerVoucherCode')?.value || '').trim();
   const name = (document.getElementById('sellerVoucherName')?.value || '').trim();
@@ -5165,6 +5230,7 @@ function validateSellerVoucherForm() {
   const qty = Number(document.getElementById('sellerVoucherQty')?.value);
   const start = document.getElementById('sellerVoucherStart')?.value;
   const end = document.getElementById('sellerVoucherEnd')?.value;
+  const allProducts = document.getElementById('sellerVoucherAllProducts')?.checked !== false;
   const selected = [...document.querySelectorAll('#sellerVoucherProducts input[type="checkbox"]:checked')].map(e => Number(e.value));
 
   if (!code) return 'Mã Voucher không được để trống.';
@@ -5178,7 +5244,11 @@ function validateSellerVoucherForm() {
   if (!Number.isInteger(qty) || qty < 0) return 'Quantity phải là số nguyên >= 0.';
   if (!start || !end) return 'Vui lòng nhập đầy đủ thời gian hiệu lực.';
   if (new Date(start) > new Date(end)) return 'StartAt phải nhỏ hơn hoặc bằng EndAt.';
-  if (!selected.length) return 'Vui lòng chọn ít nhất một sản phẩm áp dụng Voucher.';
+  if (allProducts) {
+    if (!sellerVoucherProducts.length) return 'Gian hàng chưa có sản phẩm để áp dụng Voucher.';
+  } else if (!selected.length) {
+    return 'Vui lòng chọn ít nhất một sản phẩm áp dụng Voucher.';
+  }
   return null;
 }
 
@@ -5252,38 +5322,70 @@ async function renderSellerVouchers() {
 function resetSellerVoucherForm() {
   sellerVoucherEditingId = null;
   clearSellerVoucherMessage();
-  ['sellerVoucherCode','sellerVoucherName','sellerVoucherValue','sellerVoucherMin','sellerVoucherMax','sellerVoucherStart','sellerVoucherEnd','sellerVoucherQty']
-    .forEach(id => { const e=document.getElementById(id); if(e) e.value=''; });
-  const type = document.getElementById('sellerVoucherType');
-  if (type) type.value = 'PERCENT';
-  const active = document.getElementById('sellerVoucherActive');
-  if (active) active.value = '1';
+  clearSellerVoucherModalMessage();
+  const now = new Date();
+  const end = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const code = taoMaVoucherNgauNhien();
+  const set = (id, value) => { const e = document.getElementById(id); if (e) e.value = value; };
+  set('sellerVoucherCode', code);
+  set('sellerVoucherName', 'Ưu đãi ' + code);
+  set('sellerVoucherValue', '10');
+  set('sellerVoucherMin', '0');
+  set('sellerVoucherMax', '0');
+  set('sellerVoucherStart', giaTriDatetimeLocal(now));
+  set('sellerVoucherEnd', giaTriDatetimeLocal(end));
+  set('sellerVoucherQty', '100');
+  set('sellerVoucherType', 'PERCENT');
+  set('sellerVoucherActive', '1');
+  const all = document.getElementById('sellerVoucherAllProducts');
+  if (all) all.checked = true;
+  toggleSellerVoucherAllProducts();
+  updateSellerVoucherTypeHint();
   const btn = document.getElementById('btnSaveSellerVoucher');
   if (btn) btn.textContent = 'Lưu Voucher';
-  loadSellerVoucherProducts();
+  const title = document.getElementById('sellerVoucherModalTitle');
+  if (title) title.textContent = '🎟️ Tạo Voucher';
 }
 
-function updateSellerVoucherTypeHint() {}
+function updateSellerVoucherTypeHint() {
+  const type = document.getElementById('sellerVoucherType')?.value || 'PERCENT';
+  const hint = document.getElementById('sellerVoucherValueHint');
+  const input = document.getElementById('sellerVoucherValue');
+  if (input) input.max = type === 'PERCENT' ? '100' : '';
+  if (hint) {
+    hint.textContent = type === 'PERCENT'
+      ? 'Giảm theo % giá trị đơn hàng (1–100).'
+      : 'Giảm số tiền cố định cho mỗi đơn.';
+  }
+}
 
 function buildSellerVoucherPayload() {
+  const allProducts = document.getElementById('sellerVoucherAllProducts')?.checked !== false;
+  const productIds = allProducts
+    ? sellerVoucherProducts.map(p => Number(p.id ?? p.ProductId))
+    : [...document.querySelectorAll('#sellerVoucherProducts input[type="checkbox"]:checked')].map(e => Number(e.value));
+  const code = (document.getElementById('sellerVoucherCode')?.value || '').trim() || taoMaVoucherNgauNhien();
+  const name = (document.getElementById('sellerVoucherName')?.value || '').trim() || ('Ưu đãi ' + code);
   return {
-    Code: document.getElementById('sellerVoucherCode').value.trim(),
-    Name: document.getElementById('sellerVoucherName').value.trim(),
+    Code: code.toUpperCase(),
+    Name: name,
     DiscountType: document.getElementById('sellerVoucherType').value,
     DiscountValue: document.getElementById('sellerVoucherValue').value,
-    MinOrderValue: document.getElementById('sellerVoucherMin').value,
+    MinOrderValue: document.getElementById('sellerVoucherMin').value || 0,
     MaxDiscount: document.getElementById('sellerVoucherMax').value || 0,
     StartDate: document.getElementById('sellerVoucherStart').value,
     EndDate: document.getElementById('sellerVoucherEnd').value,
     Quantity: document.getElementById('sellerVoucherQty').value,
-    ProductIds: [...document.querySelectorAll('#sellerVoucherProducts input[type="checkbox"]:checked')].map(e => Number(e.value))
+    ProductIds: productIds
   };
 }
 
 async function saveSellerVoucher() {
   clearSellerVoucherMessage();
+  clearSellerVoucherModalMessage();
+  if (!sellerVoucherProducts.length) await loadSellerVoucherProducts();
   const error = validateSellerVoucherForm();
-  if (error) { showSellerVoucherMessage(error); return; }
+  if (error) { showSellerVoucherModalMessage(error); return; }
   const payload = buildSellerVoucherPayload();
   const desiredActive = document.getElementById('sellerVoucherActive')?.value === '1';
   const id = sellerVoucherEditingId;
@@ -5296,7 +5398,7 @@ async function saveSellerVoucher() {
       body: JSON.stringify(payload)
     });
     const j = await r.json();
-    if (!j.status) { showSellerVoucherMessage(j.message || 'Không thể lưu Voucher.'); return; }
+    if (!j.status) { showSellerVoucherModalMessage(j.message || 'Không thể lưu Voucher.'); return; }
     let savedId = id || j.data?.VoucherId;
     if (!savedId && !desiredActive) {
       const lr = await fetch('/api/voucher');
@@ -5307,13 +5409,14 @@ async function saveSellerVoucher() {
     if (savedId && desiredActive === false) {
       const tr = await fetch('/api/voucher/' + savedId + '/toggle', {method:'POST'});
       const tj = await tr.json();
-      if (!tj.status) { showSellerVoucherMessage(tj.message || 'Voucher đã lưu nhưng không thể tắt.'); return; }
+      if (!tj.status) { showSellerVoucherModalMessage(tj.message || 'Voucher đã lưu nhưng không thể tắt.'); return; }
     }
-    showSellerVoucherMessage(j.message || 'Đã lưu Voucher.', true);
+    closeModal('sellerVoucherModal');
     resetSellerVoucherForm();
+    showSellerVoucherMessage(j.message || 'Đã lưu Voucher.', true);
     await renderSellerVouchers();
   } catch (e) {
-    showSellerVoucherMessage('Không thể kết nối tới máy chủ.');
+    showSellerVoucherModalMessage('Không thể kết nối tới máy chủ.');
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = 'Lưu Voucher'; }
   }
@@ -5325,6 +5428,7 @@ async function suaSellerVoucher(id) {
     const j = await r.json();
     if (!j.status) { showSellerVoucherMessage(j.message || 'Không thể tải Voucher.'); return; }
     const v = j.data;
+    await loadSellerVoucherProducts(v.ProductIds || []);
     sellerVoucherEditingId = v.VoucherId;
     document.getElementById('sellerVoucherCode').value = v.Code || '';
     document.getElementById('sellerVoucherName').value = v.Name || '';
@@ -5336,10 +5440,22 @@ async function suaSellerVoucher(id) {
     document.getElementById('sellerVoucherEnd').value = (v.EndDate || '').replace(' ','T').slice(0,16);
     document.getElementById('sellerVoucherQty').value = v.Quantity ?? 0;
     document.getElementById('sellerVoucherActive').value = v.IsActive ? '1' : '0';
-    await loadSellerVoucherProducts(v.ProductIds || []);
+
+    const selectedIds = new Set((v.ProductIds || []).map(Number));
+    const allIds = sellerVoucherProducts.map(p => Number(p.id ?? p.ProductId));
+    const isAll = allIds.length > 0 && allIds.every(pid => selectedIds.has(pid));
+    const allBox = document.getElementById('sellerVoucherAllProducts');
+    if (allBox) allBox.checked = isAll;
+    toggleSellerVoucherAllProducts();
+    if (!isAll) await loadSellerVoucherProducts(v.ProductIds || []);
+
+    updateSellerVoucherTypeHint();
+    clearSellerVoucherModalMessage();
     const btn = document.getElementById('btnSaveSellerVoucher');
     if (btn) btn.textContent = 'Cập nhật Voucher';
-    document.getElementById('spane-vouchers')?.scrollIntoView({behavior:'smooth', block:'start'});
+    const title = document.getElementById('sellerVoucherModalTitle');
+    if (title) title.textContent = '🎟️ Sửa Voucher';
+    document.getElementById('sellerVoucherModal')?.classList.add('show');
   } catch (e) {
     showSellerVoucherMessage('Không thể tải Voucher.');
   }
@@ -5363,3 +5479,18 @@ async function xoaSellerVoucher(id) {
     if (j.status) await renderSellerVouchers();
   } catch (e) { showSellerVoucherMessage('Không thể xóa Voucher.'); }
 }
+
+// VNPay redirect về /?payment_result=... thì báo kết quả cho người dùng.
+(function hienThiKetQuaVNPay() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const ketQua = params.get('payment_result');
+    if (!ketQua) return;
+    const ma = params.get('error') || params.get('gateway_code');
+    if (ketQua === 'success') {
+      showToast('🎉 Thanh toán VNPay thành công! Đơn hàng đã được xác nhận.');
+    } else {
+      showToast('❌ Thanh toán VNPay chưa thành công' + (ma ? ` (${ma})` : '') + '. Vui lòng thử lại.');
+    }
+  } catch (e) { /* bỏ qua nếu trình duyệt cũ */ }
+})();

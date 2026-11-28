@@ -413,32 +413,12 @@
         <div class="admin-card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
             <div>
-              <h3>🎟️ Quản lý Voucher của cửa hàng</h3>
-              <p style="font-size:13px;color:var(--text-muted);margin:4px 0 0;">Voucher chỉ thuộc gian hàng hiện tại. SellerId và UsedQuantity do Backend quản lý.</p>
+              <h3>🎟️ Voucher của cửa hàng</h3>
+              <p style="font-size:13px;color:var(--text-muted);margin:4px 0 0;">Bấm “Tạo Voucher” và chỉ cần chọn mức giảm — các thông tin khác đã có mặc định.</p>
             </div>
-            <button class="checkout-btn" onclick="resetSellerVoucherForm()">+ Tạo Voucher</button>
+            <button class="checkout-btn" onclick="openSellerVoucherModal()">+ Tạo Voucher</button>
           </div>
           <div id="sellerVoucherMessage" style="display:none;margin-top:12px;font-size:13px;"></div>
-          <div style="display:grid;grid-template-columns:repeat(2,minmax(220px,1fr));gap:10px;margin-top:14px;">
-            <div><label>Mã Voucher</label><input id="sellerVoucherCode" maxlength="50" placeholder="VD: SALE20"></div>
-            <div><label>Tên Voucher</label><input id="sellerVoucherName" maxlength="150" placeholder="Tên chương trình"></div>
-            <div><label>Loại giảm</label><select id="sellerVoucherType" onchange="updateSellerVoucherTypeHint()"><option value="PERCENT">PERCENT</option><option value="FIXED">FIXED</option></select></div>
-            <div><label>Giá trị giảm</label><input id="sellerVoucherValue" type="number" min="0" step="0.01"></div>
-            <div><label>Đơn tối thiểu</label><input id="sellerVoucherMin" type="number" min="0" step="0.01"></div>
-            <div><label>Giảm tối đa</label><input id="sellerVoucherMax" type="number" min="0" step="0.01"></div>
-            <div><label>Bắt đầu</label><input id="sellerVoucherStart" type="datetime-local"></div>
-            <div><label>Kết thúc</label><input id="sellerVoucherEnd" type="datetime-local"></div>
-            <div><label>Số lượng</label><input id="sellerVoucherQty" type="number" min="0" step="1"></div>
-            <div><label>Trạng thái</label><select id="sellerVoucherActive"><option value="1">Bật</option><option value="0">Tắt</option></select></div>
-          </div>
-          <div style="margin-top:14px;">
-            <label>Sản phẩm áp dụng <span style="font-size:12px;color:var(--text-muted);">(chỉ sản phẩm của Store hiện tại)</span></label>
-            <div id="sellerVoucherProducts" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:8px;"></div>
-          </div>
-          <div style="margin-top:12px;display:flex;gap:8px;">
-            <button class="checkout-btn" id="btnSaveSellerVoucher" onclick="saveSellerVoucher()">Lưu Voucher</button>
-            <button onclick="resetSellerVoucherForm()">Nhập mới</button>
-          </div>
         </div>
         <div class="admin-card">
           <div style="overflow:auto;">
@@ -661,6 +641,7 @@
         <select id="chkPayment" onchange="togglePaymentDetails(this.value)">
           <option value="COD">Thanh toán khi nhận hàng (COD)</option>
           <option value="Bank">Chuyển khoản ngân hàng (QR)</option>
+          <option value="Card">Thẻ ngân hàng qua VNPay (ATM / quốc tế)</option>
         </select>
       </div>
       <div id="paymentUnsupportedNote" style="display:none; background:#FDECEA; border:1px solid #FFB8B8; padding:12px; border-radius:8px; font-size:12px; margin-bottom:14px;">
@@ -672,8 +653,18 @@
       <div id="momoBlock" style="display:none; background:#FDECEA; border:1px solid #FFB8B8; padding:12px; border-radius:8px; font-size:12px; margin-bottom:14px;">
         📲 MoMo: <b>0987654321</b> – POBBY STORE
       </div>
-      <div id="zalopayBlock" style="display:none; background:#E8F0FE; border:1px solid #A4C2F4; padding:12px; border-radius:8px; font-size:12px; margin-bottom:14px;">
-        💙 ZaloPay: <b>0987654321</b> – POBBY STORE
+      <div id="cardDetailsBlock" style="display:none; background:#E8F0FE; border:1px solid #A4C2F4; padding:12px; border-radius:8px; font-size:12px; margin-bottom:14px; line-height:1.7;">
+        💳 <b>Thẻ ngân hàng qua VNPay</b> — nhập số thẻ trên trang VNPay (POBBY không lưu số thẻ).
+        <div style="margin-top:8px;">
+          <label for="cardBankCode" style="display:block; margin-bottom:4px;">Loại thẻ:</label>
+          <select id="cardBankCode">
+            <option value="VNBANK">ATM / tài khoản nội địa</option>
+            <option value="INTCARD">Thẻ quốc tế (Visa, Master, JCB)</option>
+          </select>
+        </div>
+        <div style="font-size:11px; color:#666; margin-top:6px;">
+          Dùng thẻ test do VNPay Sandbox cung cấp; không nhập thẻ thật.
+        </div>
       </div>
 
       <div class="form-group"><label>Mã Voucher</label><div style="display:flex;gap:8px;"><input id="checkoutVoucherCode" type="text" maxlength="50" placeholder="Nhập mã voucher" style="flex:1;"><button type="button" onclick="applyCheckoutVoucher()">Áp dụng</button><button type="button" onclick="clearCheckoutVoucher()">Bỏ</button></div><div id="voucherApplyStatus" style="display:none;color:var(--green);font-size:12px;margin-top:5px;"></div></div>
@@ -1055,6 +1046,55 @@
       <input type="number" id="catModalFee" min="0" max="50" step="0.1" value="0">
     </div>
     <button class="btn-submit" style="width:100%;" onclick="handleSaveCategory()">Lưu danh mục</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="sellerVoucherModal">
+  <div class="modal-box" style="width:540px;max-height:90vh;overflow:auto;">
+    <button class="modal-close" onclick="closeModal('sellerVoucherModal')">✕</button>
+    <h3 id="sellerVoucherModalTitle" style="margin-bottom:6px;">🎟️ Tạo Voucher</h3>
+    <p style="font-size:13px;color:var(--text-muted);margin:0 0 14px;">Chỉ cần chọn mức giảm — mã, tên và thời gian đã được điền sẵn.</p>
+
+    <div class="form-group">
+      <label>Mức giảm</label>
+      <div style="display:flex;gap:8px;">
+        <select id="sellerVoucherType" onchange="updateSellerVoucherTypeHint()" style="width:140px;">
+          <option value="PERCENT">Giảm %</option>
+          <option value="FIXED">Giảm tiền</option>
+        </select>
+        <input id="sellerVoucherValue" type="number" min="0" step="1" placeholder="VD: 10" style="flex:1;">
+      </div>
+      <small id="sellerVoucherValueHint" style="color:var(--text-muted);">Giảm theo % giá trị đơn hàng (1–100).</small>
+    </div>
+
+    <div class="form-group">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:normal;">
+        <input type="checkbox" id="sellerVoucherAllProducts" checked onchange="toggleSellerVoucherAllProducts()" style="width:auto;">
+        Áp dụng cho tất cả sản phẩm
+      </label>
+    </div>
+
+    <div class="form-group" id="sellerVoucherProductsWrap" style="display:none;">
+      <label>Sản phẩm áp dụng</label>
+      <div id="sellerVoucherProducts" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-top:8px;"></div>
+    </div>
+
+    <details style="margin-bottom:14px;">
+      <summary style="cursor:pointer;font-size:13px;color:var(--text-muted);">Tuỳ chọn nâng cao</summary>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">
+        <div class="form-group" style="margin-bottom:0;gap:4px;"><label>Mã Voucher</label><input id="sellerVoucherCode" maxlength="50"></div>
+        <div class="form-group" style="margin-bottom:0;gap:4px;"><label>Tên chương trình</label><input id="sellerVoucherName" maxlength="150"></div>
+        <div class="form-group" style="margin-bottom:0;gap:4px;"><label>Đơn tối thiểu (đ)</label><input id="sellerVoucherMin" type="number" min="0" step="1000" value="0"></div>
+        <div class="form-group" style="margin-bottom:0;gap:4px;"><label>Giảm tối đa (đ)</label><input id="sellerVoucherMax" type="number" min="0" step="1000" value="0"></div>
+        <div class="form-group" style="margin-bottom:0;gap:4px;"><label>Bắt đầu</label><input id="sellerVoucherStart" type="datetime-local"></div>
+        <div class="form-group" style="margin-bottom:0;gap:4px;"><label>Kết thúc</label><input id="sellerVoucherEnd" type="datetime-local"></div>
+        <div class="form-group" style="margin-bottom:0;gap:4px;"><label>Số lượt dùng</label><input id="sellerVoucherQty" type="number" min="0" step="1" value="100"></div>
+        <div class="form-group" style="margin-bottom:0;gap:4px;"><label>Trạng thái</label><select id="sellerVoucherActive"><option value="1">Bật</option><option value="0">Tắt</option></select></div>
+      </div>
+    </details>
+
+    <div id="sellerVoucherModalMessage" style="display:none;margin-bottom:10px;font-size:13px;"></div>
+    <button class="btn-submit" id="btnSaveSellerVoucher" style="width:100%;" onclick="saveSellerVoucher()">Lưu Voucher</button>
   </div>
 </div>
 

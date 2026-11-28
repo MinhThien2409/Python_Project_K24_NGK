@@ -2,8 +2,11 @@
 import threading, time
 
 import os
+import secrets
 from datetime import datetime
-from flask import Flask, request, jsonify, render_template, session
+from decimal import Decimal
+from urllib.parse import urlencode
+from flask import Flask, request, jsonify, render_template, redirect, session
 from flask_cors import CORS
 from back_end.BUS.UserBus import UserBus
 from back_end.Model.YeuCau import YeuCau
@@ -15,6 +18,8 @@ from back_end.BUS.DonHangBus import DonHangBus
 from back_end.BUS.VoucherBus import VoucherBus
 from back_end.Model.DonHang import DonHang
 from back_end.Model.OrderItem import OrderItem
+from back_end import ThanhToanVNPay as vnpay
+from back_end.DAO.ThanhToanDao import ThanhToanDao
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.environ.get('POBBY_SECRET_KEY', 'dev-secret-key-change-in-production')
@@ -27,6 +32,7 @@ san_pham_bus   = SanPhamBus()
 cart_bus = GioHangBus()
 don_hang_bus = DonHangBus()
 voucher_bus = VoucherBus()
+thanh_toan_dao = ThanhToanDao()
 
 def _json_body():
     """Đọc body JSON an toàn: trả dict, hoặc None nếu body không phải JSON."""
@@ -597,6 +603,136 @@ def api_dat_hang():
                 continue
         cart_bus.xoa_cac_san_pham(session.get('user_id'), da_mua)
     return jsonify(result)
+
+
+# ==========================================
+# THANH TOÁN ONLINE — VNPay Sandbox (QR / thẻ ngân hàng)
+# ==========================================
+def _tham_so_vnpay():
+    """Lấy vnp_* từ query/form (IPN) hoặc JSON (nếu client gửi body)."""
+    data = {}
+    for key, value in request.values.items():
+        if key.startswith("vnp_"):
+            data[key] = value
+    if not data:
+        body = _json_body() or {}
+        data = {k: v for k, v in body.items() if str(k).startswith("vnp_")}
+    return data
+
+
+def _xac_nhan_vnpay_thanh_cong(params):
+    """Kiểm tra tổng tiền rồi tự chuyển đơn Pending → Paid (không đợi seller)."""
+    order_ids = vnpay.thong_tin_don_tu_params(params)
+    rows = thanh_toan_dao.lay_don_can_doi_soat(order_ids)
+    if not rows:
+        return False, "not_found", order_ids
+    tong = thanh_toan_dao.tong_tien_don(rows)
+    if abs(tong - vnpay.so_tien_tu_params(params)) > Decimal("0.01"):
+        return False, "amount", order_ids
+    thanh_toan_dao.cap_nhat_da_thanh_toan([row["OrderId"] for row in rows])
+    return True, None, order_ids
+
+
+@app.route('/api/thanh-toan/vnpay/config', methods=['GET'])
+def api_vnpay_config():
+    """Cấu hình công khai để frontend biết cổng VNPay có sẵn sàng không."""
+    return jsonify({"status": True, "message": "", "data": vnpay.cau_hinh()})
+
+
+@app.route('/api/thanh-toan/vnpay/create-url', methods=['POST'])
+def api_vnpay_create_url():
+    """Tạo URL thanh toán VNPay cho các đơn vừa đặt (QR hoặc thẻ)."""
+    user_id = session.get('user_id')
+    if not user_id:
+        return jsonify({"status": False, "message": "Vui lòng đăng nhập!"}), 403
+
+    config = vnpay.cau_hinh()
+    if not config["configured"]:
+        return jsonify({"status": False,
+                        "message": "Cổng thanh toán VNPay chưa được cấu hình!"}), 503
+
+    data = _json_body() or {}
+    order_ids = []
+    for value in data.get("order_ids") or []:
+        try:
+            order_id = int(value)
+        except (TypeError, ValueError):
+            continue
+        if order_id > 0 and order_id not in order_ids:
+            order_ids.append(order_id)
+    if not order_ids:
+        return jsonify({"status": False,
+                        "message": "Không có đơn hàng nào để thanh toán!"})
+
+    bank_code = str(data.get("bank_code") or "").strip()
+    if bank_code and bank_code not in vnpay.CHANNELS:
+        return jsonify({"status": False, "message": "Phương thức thanh toán không hợp lệ!"})
+    if not bank_code:
+        bank_code = "VNBANK"
+
+    rows = thanh_toan_dao.lay_don_can_doi_soat(order_ids, user_id=user_id)
+    if len(rows) != len(order_ids):
+        return jsonify({"status": False,
+                        "message": "Không tìm thấy đơn hàng thanh toán hợp lệ!"})
+
+    ma_gd = vnpay.ma_giao_dich_moi(order_ids)
+    order_info = "POBBY|" + ",".join(str(i) for i in order_ids)
+    try:
+        payment_url = vnpay.tao_url_thanh_toan(
+            ma_gd, thanh_toan_dao.tong_tien_don(rows),
+            request.remote_addr, bank_code, order_info
+        )
+    except ValueError as exc:
+        return jsonify({"status": False, "message": str(exc)})
+
+    return jsonify({
+        "status": True,
+        "message": "Đang chuyển đến cổng thanh toán VNPay...",
+        "data": {
+            "payment_url": payment_url,
+            "transaction_ref": ma_gd,
+            "order_ids": order_ids,
+            "bank_code": bank_code,
+            "amount": float(thanh_toan_dao.tong_tien_don(rows)),
+        },
+    })
+
+
+@app.route('/api/thanh-toan/vnpay/return', methods=['GET'])
+def api_vnpay_return():
+    """Trình duyệt quay lại từ VNPay: verify rồi mới cập nhật đơn."""
+    params = _tham_so_vnpay()
+    if not vnpay.xac_thuc_chu_ky(params):
+        return redirect(vnpay.url_ket_qua([], "failed", ma_loi="signature"))
+
+    order_ids = vnpay.thong_tin_don_tu_params(params)
+    if vnpay.thanh_cong(params):
+        ok, error, order_ids = _xac_nhan_vnpay_thanh_cong(params)
+        if ok:
+            return redirect(vnpay.url_ket_qua(
+                order_ids, "success", gateway_code=params.get("vnp_TransactionNo")))
+        return redirect(vnpay.url_ket_qua(order_ids, "failed", ma_loi=error))
+
+    return redirect(vnpay.url_ket_qua(
+        order_ids, "failed", gateway_code=params.get("vnp_ResponseCode")))
+
+
+@app.route('/api/thanh-toan/vnpay/ipn', methods=['GET', 'POST'])
+def api_vnpay_ipn():
+    """IPN từ VNPay: nguồn cập nhật trạng thái đơn đáng tin cậy nhất."""
+    params = _tham_so_vnpay()
+    if not vnpay.xac_thuc_chu_ky(params):
+        return jsonify({"RspCode": "97", "Message": "Invalid signature"})
+    if not vnpay.thong_tin_don_tu_params(params):
+        return jsonify({"RspCode": "01", "Message": "Order not found"})
+
+    if vnpay.thanh_cong(params):
+        ok, error, _ = _xac_nhan_vnpay_thanh_cong(params)
+        if not ok:
+            code = "04" if error == "amount" else "01"
+            return jsonify({"RspCode": code, "Message": "Invalid amount" if error == "amount" else "Order not found"})
+    return jsonify({"RspCode": "00", "Message": "Confirm success"})
+
 
 @app.route('/api/don-hang/hoa-don/<int:order_id>', methods=['GET'])
 def api_lay_hoa_don(order_id):

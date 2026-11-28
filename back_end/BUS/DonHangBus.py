@@ -19,7 +19,9 @@ LUONG_TRANG_THAI = {
 
 # ── 005 US3: hằng số validate thanh toán (đầu file, G6) ──
 SDT_REGEX = r"^0\d{9}$"
-PHUONG_THUC_HOP_LE = ("COD", "Bank", "Momo", "VNPay")
+# Card = thẻ ngân hàng nội địa/quốc tế do VNPay hosted (VNBANK / INTCARD).
+# Không còn phương thức VNPay QR (Sandbox).
+PHUONG_THUC_HOP_LE = ("COD", "Bank", "Momo", "Card")
 
 # Phí ship tính ở SERVER (phải khớp PHI_SHIP_* ở main.js để số hiển thị = số thu)
 PHI_SHIP_CUNG_TINH = 25000

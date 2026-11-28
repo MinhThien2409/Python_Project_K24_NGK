@@ -191,7 +191,12 @@ class UserBus:
         thong_tin = self.dao.lay_thong_tin_user(ma_user)
         if not thong_tin:
             return {"status": False, "message": "Tài khoản không tồn tại!", "data": None}
-        if thong_tin.get("Password") != mat_khau_cu:
+        kiem_tra = getattr(self.dao, "kiem_tra_mat_khau", None)
+        if callable(kiem_tra):
+            mat_khau_cu_dung = kiem_tra(ma_user, mat_khau_cu)
+        else:
+            mat_khau_cu_dung = thong_tin.get("Password") == mat_khau_cu
+        if not mat_khau_cu_dung:
             return {"status": False, "message": "Mật khẩu cũ không chính xác!", "data": None}
         if mat_khau_cu == mat_khau_moi:
             return {"status": False, "message": "Mật khẩu mới phải khác mật khẩu cũ!"}

@@ -35,6 +35,27 @@ Direct run hiện tại:
 
 Phase 6 giữ nguyên behavior này. Phase 7 không sửa code.
 
+## Thanh toán thẻ ngân hàng qua VNPay Sandbox
+
+`back_end/ThanhToanVNPay.py` đọc các biến sau; nếu chưa set sẽ dùng merchant
+**Sandbox** lấy từ BrewLite để chạy local ngay (không dùng cho production):
+
+| Biến | Mô tả |
+|---|---|
+| `VNPAY_TMN_CODE` | Mã merchant Sandbox |
+| `VNPAY_HASH_SECRET` | Secret ký HMAC-SHA512 |
+| `VNPAY_GATEWAY_URL` | URL cổng thanh toán (mặc định sandbox) |
+| `VNPAY_RETURN_URL` | URL trình duyệt quay lại sau thanh toán |
+| `VNPAY_IPN_URL` | URL IPN cần đăng ký trong merchant portal |
+| `VNPAY_ENVIRONMENT` | `sandbox` (mặc định) hoặc `production` |
+
+Luồng: chọn **Thẻ ngân hàng qua VNPay** (`VNBANK` nội địa / `INTCARD` quốc tế)
+→ đặt hàng → `POST /api/thanh-toan/vnpay/create-url` → redirect sang VNPay.
+`GET/POST /api/thanh-toan/vnpay/ipn` là nguồn cập nhật chính;
+`/api/thanh-toan/vnpay/return` chỉ verify rồi redirect về giao diện.
+Cả hai đều kiểm tra `vnp_SecureHash` trước khi tự chuyển đơn `Pending → Paid`,
+không cần seller bấm nút. Không lưu số thẻ; VNPay hosted nhập thẻ.
+
 ## Dependencies
 requirements.txt: Flask, Flask-Cors, gunicorn, pymysql, cryptography, pytest.
 

@@ -12,6 +12,8 @@ liên kết 1-1, thay `SELECT @@IDENTITY` cũ — xem data-model.md mục 9).
 
 import logging
 
+from werkzeug.security import check_password_hash, generate_password_hash
+
 from back_end.DBconnection import DBconnection
 from back_end.Model.User import User  # Hồ sơ
 from back_end.Model.TaiKhoan import TaiKhoan  # Tài khoản đăng nhập
@@ -32,29 +34,62 @@ TEN_VAI_TRO_THEO_ID = {
     ROLE_CUSTOMER: "Customer",
 }
 
+# ─── Băm mật khẩu (werkzeug, mặc định scrypt) ────────────────────────────────
+# Chuỗi do werkzeug sinh ra luôn có dạng "<phương thức>:<tham số>$<salt>$<digest>"
+# nên nhận biết bằng sự xuất hiện của cả ':' lẫn '$'. Dữ liệu cũ có thể còn mật
+# khẩu thô; phần đọc vẫn chấp nhận và tự nâng cấp sau lần đăng nhập đầu tiên.
+
+
+def _la_mat_khau_da_bam(gia_tri):
+    """True nếu giá trị đã là chuỗi băm (không phải mật khẩu thô)."""
+    if not isinstance(gia_tri, str):
+        return False
+    return (":" in gia_tri and "$" in gia_tri) or gia_tri.startswith("$2")
+
+
+def _bam_mat_khau(mat_khau):
+    """Trả chuỗi băm cho mật khẩu (độ dài ~162 ký tự, vừa VARCHAR(255))."""
+    return generate_password_hash(str(mat_khau or ""))
+
+
+def _kiem_tra_mat_khau(mat_khau, gia_tri_luu):
+    """So khớp mật khẩu với chuỗi đã lưu (hỗ trợ cả dữ liệu thô cũ)."""
+    if not gia_tri_luu:
+        return False
+    if _la_mat_khau_da_bam(gia_tri_luu):
+        try:
+            return check_password_hash(gia_tri_luu, str(mat_khau or ""))
+        except (TypeError, ValueError):
+            return False
+    return str(mat_khau or "") == str(gia_tri_luu)
+
 
 class UserDao:
 
     # ─── ĐỌC ───
 
-    def _doc_user_theo_username(self, cursor, username, password):
-        """Đọc 1 dòng user kèm tên vai trò theo username/password.
+    def _doc_user_theo_username(self, cursor, username):
+        """Đọc 1 dòng user kèm tên vai trò theo username.
 
         T016: JOIN Accounts (Username/Password/Role_Id/trang_thai) + Users
         (hồ sơ) + Roles (tên vai trò) trong cùng 1 query (FR-008); giữ nguyên
         alias cột (UserId, FullName, Role_id, trang_thai, RoleName) để không
         đổi khóa JSON ở tầng BUS (accounts-contract.md mục 3).
+
+        Mật khẩu KHÔNG còn so trong SQL (hash có salt ngẫu nhiên); cột
+        `a.Password` được trả về để tầng gọi xác thực bằng hàm băm.
         """
         sql = """
             SELECT u.UserId, u.FullName, a.Role_Id, u.Address, u.Phone, u.NationalId,
+                   a.Password,
                    COALESCE(a.trang_thai, 'active') AS trang_thai,
                    r.RoleName
             FROM Users u
             JOIN Accounts a ON a.UserId = u.UserId
             LEFT JOIN Roles r ON a.Role_Id = r.RoleId
-            WHERE a.Username = ? AND a.Password = ?
+            WHERE a.Username = ?
         """
-        cursor.execute(sql, (username, password))
+        cursor.execute(sql, (username,))
         return cursor.fetchone()
 
     def _nap_thong_tin_dang_nhap(self, row):
@@ -81,12 +116,35 @@ class UserDao:
         )
 
     def dang_nhap(self, username, password):
-        """Xác thực đăng nhập theo username/password (JOIN Users+Accounts+Roles)."""
+        """Xác thực đăng nhập theo username/password (JOIN Users+Accounts+Roles).
+
+        Mật khẩu được kiểm tra bằng hàm băm trong Python. Nếu dữ liệu cũ còn
+        lưu dạng thô và khớp mật khẩu, tài khoản được tự nâng cấp sang chuỗi
+        băm ngay sau lần đăng nhập thành công đầu tiên.
+        """
         conn = DBconnection.get_connection()
         if conn is None: return None
         cursor = conn.cursor()
         try:
-            row = self._doc_user_theo_username(cursor, username, password)
+            row = self._doc_user_theo_username(cursor, username)
+            if not row:
+                return None
+            gia_tri_luu = getattr(row, "Password", None)
+            if not _kiem_tra_mat_khau(password, gia_tri_luu):
+                return None
+            if not _la_mat_khau_da_bam(gia_tri_luu):
+                try:
+                    cursor.execute(
+                        "UPDATE Accounts SET Password=? WHERE UserId=?",
+                        (_bam_mat_khau(password), row.UserId)
+                    )
+                    conn.commit()
+                except Exception:
+                    logger.exception("Không nâng cấp được mật khẩu cũ cho UserId=%s", row.UserId)
+                    try:
+                        conn.rollback()
+                    except Exception:
+                        pass
             return self._nap_thong_tin_dang_nhap(row)
         except Exception as e:
             logger.exception("Lỗi đăng nhập: %s", e)
@@ -241,7 +299,12 @@ class UserDao:
 
     def them_user(self, user: User):
         """T024: thêm người dùng — chèn Users (hồ sơ) → `cursor.lastrowid` → chèn
-        Accounts (đăng nhập) trong MỘT giao dịch; không để lại hồ sơ mồ côi."""
+        Accounts (đăng nhập) trong MỘT giao dịch; không để lại hồ sơ mồ côi.
+
+        Riêng tài khoản **Khách hàng (Role_Id=4)** được chèn thêm một dòng `Carts`
+        rỗng ngay trong cùng giao dịch: giỏ có sẵn từ lúc đăng ký, không đợi lần
+        đầu thêm sản phẩm. Quản lý/Seller/Admin không nhận giỏ ở đây.
+        """
         conn = DBconnection.get_connection()
         if conn is None: return False
         cursor = conn.cursor()
@@ -257,7 +320,8 @@ class UserDao:
             role_id = user.ma_nhom_quyen if user.ma_nhom_quyen else ROLE_CUSTOMER
             tai_khoan = TaiKhoan(
                 ma_user=ma_user, tendangnhap=user.tendangnhap,
-                mat_khau=user.mat_khau, ma_nhom_quyen=role_id, trang_thai="active",
+                mat_khau=_bam_mat_khau(user.mat_khau),
+                ma_nhom_quyen=role_id, trang_thai="active",
             )
             cursor.execute(
                 "INSERT INTO Accounts (UserId, Username, Password, Role_Id, trang_thai) "
@@ -265,6 +329,16 @@ class UserDao:
                 (tai_khoan.ma_user, tai_khoan.tendangnhap, tai_khoan.mat_khau,
                  tai_khoan.ma_nhom_quyen, tai_khoan.trang_thai)
             )
+            # 3. Chỉ khách hàng mới có giỏ sẵn (TotalAmount = 0).
+            try:
+                la_khach = int(role_id) == ROLE_CUSTOMER
+            except (TypeError, ValueError):
+                la_khach = False
+            if la_khach:
+                cursor.execute(
+                    "INSERT INTO Carts (UserId, TotalAmount) VALUES (?, 0)",
+                    (ma_user,)
+                )
             conn.commit()
             return True
         except Exception as e:
@@ -324,7 +398,7 @@ class UserDao:
         if conn is None: return False
         cursor = conn.cursor()
         try:
-            password = str(mat_khau_moi or "")
+            password = _bam_mat_khau(mat_khau_moi)
             cursor.execute(
                 "UPDATE Accounts SET Password=? WHERE UserId=?",
                 (password, ma_user)
@@ -337,6 +411,16 @@ class UserDao:
         finally:
             cursor.close()
             conn.close()
+
+    def kiem_tra_mat_khau(self, ma_user, mat_khau):
+        """Kiểm tra mật khẩu hiện tại của user (dùng cho luồng đổi mật khẩu).
+
+        Trả True/False; hỗ trợ cả chuỗi băm lẫn dữ liệu thô cũ.
+        """
+        thong_tin = self.lay_thong_tin_user(ma_user)
+        if not thong_tin:
+            return False
+        return _kiem_tra_mat_khau(mat_khau, thong_tin.get("Password"))
 
     def cap_nhat_trang_thai(self, ma_user, trang_thai):
         """Cập nhật trạng thái tài khoản đơn lẻ (luồng tương thích cũ)."""
@@ -414,7 +498,8 @@ class UserDao:
     def them_quan_ly(self, ten_user, dia_chi, sdt, tendangnhap, mat_khau):
         """T036: thêm tài khoản Quản lý — chèn `Users` (hồ sơ) → `cursor.lastrowid`
         → chèn `Accounts` (Role_Id=2, trang_thai='active'), trong một giao dịch;
-        trả `UserId` mới (thay `SELECT @@IDENTITY` — cú pháp SQL Server cũ)."""
+        trả `UserId` mới (thay `SELECT @@IDENTITY` — cú pháp SQL Server cũ).
+        Không tạo giỏ hàng cho tài khoản Quản lý."""
         conn = DBconnection.get_connection()
         if conn is None: return None
         cursor = conn.cursor()
@@ -427,7 +512,7 @@ class UserDao:
             cursor.execute(
                 "INSERT INTO Accounts (UserId, Username, Password, Role_Id, trang_thai) "
                 "VALUES (?, ?, ?, 2, 'active')",
-                (ma_user, tendangnhap, mat_khau)
+                (ma_user, tendangnhap, _bam_mat_khau(mat_khau))
             )
             conn.commit()
             return int(ma_user)

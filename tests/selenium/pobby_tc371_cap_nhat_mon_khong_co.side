@@ -1,0 +1,182 @@
+{
+  "id": "pobby-tc371-cap-nhat-mon-khong-co",
+  "version": "2.0",
+  "name": "Pobby - TC-371/BUG-04 Cap nhat mon khong co trong gio",
+  "url": "http://localhost:5000",
+  "tests": [
+    {
+      "id": "tc-371-bug-04",
+      "name": "TC-371 - ProductId=2 khong co trong gio khach1",
+      "commands": [
+        {
+          "id": "c01",
+          "comment": "Mo trang chu",
+          "command": "open",
+          "target": "/",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "c02",
+          "comment": "",
+          "command": "setWindowSize",
+          "target": "1440x900",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "c03",
+          "comment": "Cho header san sang",
+          "command": "waitForElementVisible",
+          "target": "id=hdrAuthBtn",
+          "targets": [],
+          "value": "15000"
+        },
+        {
+          "id": "c04",
+          "comment": "Mo modal dang nhap",
+          "command": "click",
+          "target": "id=hdrAuthBtn",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "c05",
+          "comment": "",
+          "command": "waitForElementVisible",
+          "target": "css=#authModal.show",
+          "targets": [],
+          "value": "10000"
+        },
+        {
+          "id": "c06",
+          "comment": "Dang nhap khach1 (user 6)",
+          "command": "type",
+          "target": "id=loginUsername",
+          "targets": [],
+          "value": "khach1"
+        },
+        {
+          "id": "c07",
+          "comment": "",
+          "command": "type",
+          "target": "id=loginPass",
+          "targets": [],
+          "value": "123456"
+        },
+        {
+          "id": "c08",
+          "comment": "Gui form dang nhap",
+          "command": "click",
+          "target": "css=#formLogin button[type=submit]",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "c09",
+          "comment": "Cho phien duoc luu",
+          "command": "pause",
+          "target": "2500",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "c10",
+          "comment": "Xac nhan dang nhap thanh cong",
+          "command": "executeScript",
+          "target": "var x=new XMLHttpRequest(); x.open('GET','/api/phien',false); x.send(); var j=JSON.parse(x.responseText); return j.status===true?'logged':'not-logged';",
+          "targets": [],
+          "value": "phienKq"
+        },
+        {
+          "id": "c11",
+          "comment": "",
+          "command": "assert",
+          "target": "phienKq",
+          "targets": [],
+          "value": "logged"
+        },
+        {
+          "id": "c12",
+          "comment": "Don dep: dam bao ProductId=2 KHONG co trong gio de chay lai duoc",
+          "command": "executeScript",
+          "target": "var x=new XMLHttpRequest(); x.open('POST','/api/gio-hang/xoa',false); x.setRequestHeader('Content-Type','application/json'); x.send(JSON.stringify({ProductId:2})); return x.responseText;",
+          "targets": [],
+          "value": "donDep"
+        },
+        {
+          "id": "c13",
+          "comment": "Kiem tra tien dieu kien: ProductId=2 khong co trong gio",
+          "command": "executeScript",
+          "target": "var p=new XMLHttpRequest(); p.open('GET','/api/phien',false); p.send(); var uid=JSON.parse(p.responseText).data.ma_user; var c=new XMLHttpRequest(); c.open('GET','/api/gio-hang/'+uid,false); c.send(); var j=JSON.parse(c.responseText); return Array.isArray(j.data)&&j.data.some(function(i){return String(i.ProductId)==='2';})?'co':'khong';",
+          "targets": [],
+          "value": "trangThaiMon"
+        },
+        {
+          "id": "c14",
+          "comment": "",
+          "command": "assert",
+          "target": "trangThaiMon",
+          "targets": [],
+          "value": "khong"
+        },
+        {
+          "id": "c15",
+          "comment": "TC-371: cap nhat so luong mon KHONG co trong gio (ProductId=2, Quantity=1)",
+          "command": "executeScript",
+          "target": "var x=new XMLHttpRequest(); x.open('POST','/api/gio-hang/cap-nhat',false); x.setRequestHeader('Content-Type','application/json'); x.send(JSON.stringify({ProductId:2,Quantity:1})); return JSON.parse(x.responseText).message;",
+          "targets": [],
+          "value": "thongBaoThucTe"
+        },
+        {
+          "id": "c16",
+          "comment": "BUG-04: ky vong DUNG la 'Khong tim thay san pham trong gio!' nhung assert theo message THUC TE de tai hien loi",
+          "command": "assert",
+          "target": "thongBaoThucTe",
+          "targets": [],
+          "value": "Lỗi cập nhật!"
+        },
+        {
+          "id": "c17",
+          "comment": "Mo gio hang de quan sat UI/trang thai (de dap anh)",
+          "command": "executeScript",
+          "target": "openCart(); return 'ok';",
+          "targets": [],
+          "value": "openResult"
+        },
+        {
+          "id": "c18",
+          "comment": "",
+          "command": "waitForElementVisible",
+          "target": "css=#cartOverlay.show",
+          "targets": [],
+          "value": "5000"
+        },
+        {
+          "id": "c19",
+          "comment": "",
+          "command": "assertElementPresent",
+          "target": "css=#cartItemsList",
+          "targets": [],
+          "value": ""
+        }
+      ]
+    }
+  ],
+  "suites": [
+    {
+      "id": "suite-tc371",
+      "name": "Pobby TC-371 BUG-04",
+      "persistSession": false,
+      "parallel": false,
+      "timeout": 300,
+      "tests": [
+        "tc-371-bug-04"
+      ]
+    }
+  ],
+  "urls": [
+    "http://localhost:5000"
+  ],
+  "plugins": []
+}

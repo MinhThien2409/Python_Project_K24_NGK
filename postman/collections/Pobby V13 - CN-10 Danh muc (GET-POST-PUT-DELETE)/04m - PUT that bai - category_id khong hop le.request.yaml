@@ -1,0 +1,28 @@
+$kind: http-request
+name: 04m - PUT thất bại - category_id không hợp lệ
+description: |-
+  Kỹ thuật EG: category_id = "abc" không ép được sang int.
+  Kỳ vọng HTTP 400, status=false, "ID danh mục không hợp lệ!".
+url: "{{baseUrl}}/api/categories"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "category_id": "abc",
+      "name": "{{ten_danh_muc_moi}}",
+      "phi_san": 7
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 400', function () { pm.response.to.have.status(400); });
+      const b = pm.response.json();
+      pm.test('Không cập nhật với ID sai kiểu', function () { pm.expect(b.status).to.eql(false); });
+      pm.test('Thông báo ID không hợp lệ', function () {
+        pm.expect(b.message).to.eql('ID danh mục không hợp lệ!');
+      });
+    language: text/javascript
+order: 6970

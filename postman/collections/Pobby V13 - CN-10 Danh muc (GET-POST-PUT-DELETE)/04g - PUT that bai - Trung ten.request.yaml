@@ -1,0 +1,29 @@
+$kind: http-request
+name: 04g - PUT thất bại - Trùng tên danh mục khác
+description: |-
+  Kỹ thuật Decision Table (DT): đổi category_id hiện tại sang tên của một danh mục KHÁC.
+  DAO kiểm tra trùng với tru_id = category_id hiện tại, nên vẫn báo trùng.
+  Kỳ vọng HTTP 200, status=false, "Danh mục 'X' đã tồn tại!". Không cập nhật dữ liệu.
+url: "{{baseUrl}}/api/categories"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "category_id": {{category_id}},
+      "name": "{{ten_danh_muc_ton_tai_put}}",
+      "phi_san": 7
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      const b = pm.response.json();
+      pm.test('Không cập nhật khi trùng tên', function () { pm.expect(b.status).to.eql(false); });
+      pm.test('Thông báo trùng tên', function () {
+        pm.expect(b.message).to.include('đã tồn tại');
+      });
+    language: text/javascript
+order: 6600

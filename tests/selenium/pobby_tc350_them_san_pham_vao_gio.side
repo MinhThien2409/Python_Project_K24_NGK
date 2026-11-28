@@ -1,0 +1,1003 @@
+{
+  "id": "9e12cfeb-2953-4d9b-bb40-242f8f9c7e16",
+  "version": "2.0",
+  "name": "Pobby TC-350 (S1-S4)",
+  "url": "http://127.0.0.1:5000",
+  "tests": [
+    {
+      "id": "8fd8339d-8bc6-4f7c-b9fd-ae38ba292776",
+      "name": "S1 Dang nhap Customer va kiem phien",
+      "commands": [
+        {
+          "id": "735cfb56-1b39-4224-bba5-24158b07bcb4",
+          "comment": "",
+          "command": "open",
+          "target": "/",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "cc077041-e7b5-4f3f-9585-a3fecda331f5",
+          "comment": "",
+          "command": "executeScript",
+          "target": "localStorage.clear(); sessionStorage.clear();",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "8135ee07-c3d0-4a82-88a8-9e477729eabc",
+          "comment": "",
+          "command": "open",
+          "target": "/",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "f56e654f-8a4c-4f8b-a16e-7dfd675bf6bd",
+          "comment": "",
+          "command": "pause",
+          "target": "1500",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "f14b0e63-dcbb-4a70-8483-098abac6e677",
+          "comment": "",
+          "command": "click",
+          "target": "id=hdrAuthBtn",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "75f0bcd6-ba0d-4385-bfb0-ee447f2ae2a1",
+          "comment": "",
+          "command": "pause",
+          "target": "500",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "232bfcd5-895a-43f3-b26c-a02ab27e48a3",
+          "comment": "",
+          "command": "executeScript",
+          "target": "var e=document.getElementById('loginUsername'); e.focus(); e.value='khach1'; e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); return e.value;",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "c621ad84-d89f-449f-a6d5-e29001cb2070",
+          "comment": "",
+          "command": "executeScript",
+          "target": "var e=document.getElementById('loginPass'); e.focus(); e.value='123456'; e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); return e.value;",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "a0bad28b-6047-41da-8acd-af3c045f2a1e",
+          "comment": "",
+          "command": "click",
+          "target": "css=#formLogin .btn-submit",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "3e87445b-de5c-4e8b-a906-b7f3672839f9",
+          "comment": "",
+          "command": "pause",
+          "target": "3500",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "147145b7-633a-436c-8738-014db5136514",
+          "comment": "",
+          "command": "executeScript",
+          "target": "return getComputedStyle(document.getElementById('userInterface')).display;",
+          "targets": [],
+          "value": "ui"
+        },
+        {
+          "id": "ab7102bb-df89-49a5-b795-a23f700fb2e1",
+          "comment": "",
+          "command": "assert",
+          "target": "ui",
+          "targets": [],
+          "value": "block"
+        },
+        {
+          "id": "21b645e9-98a8-491d-82ba-e519adfe7108",
+          "comment": "",
+          "command": "executeScript",
+          "target": "var x=new XMLHttpRequest(); x.open('GET','/api/phien',false); x.send(); var j=JSON.parse(x.responseText); return j.status===true && String(j.data.ma_user)==='6';",
+          "targets": [],
+          "value": "phienOk"
+        },
+        {
+          "id": "bd901a0d-f697-452a-8f32-47a10c74ae72",
+          "comment": "",
+          "command": "assert",
+          "target": "phienOk",
+          "targets": [],
+          "value": "true"
+        },
+        {
+          "id": "1eb9bfd8-93d5-42ac-b238-18513ee9c9be",
+          "comment": "",
+          "command": "waitForElementVisible",
+          "target": "css=.add-cart-btn",
+          "targets": [],
+          "value": "10000"
+        },
+        {
+          "id": "7200d489-8640-4a0b-a1d1-7c83b3c9cf0a",
+          "comment": "",
+          "command": "executeScript",
+          "target": "return document.querySelectorAll('.add-cart-btn').length > 0;",
+          "targets": [],
+          "value": "gridOk"
+        },
+        {
+          "id": "d01388dc-10dc-49d6-84cc-b99e22415ae2",
+          "comment": "",
+          "command": "assert",
+          "target": "gridOk",
+          "targets": [],
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "id": "2c85e213-3010-4731-bd01-cd736b3dbba3",
+      "name": "S2 Them san pham vao gio",
+      "commands": [
+        {
+          "id": "7ff36e9a-9655-4a22-abf5-a40bee8f6fbe",
+          "comment": "",
+          "command": "open",
+          "target": "/",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "cb3a3e30-2677-4ad3-ade2-6545e1bd6b4d",
+          "comment": "",
+          "command": "executeScript",
+          "target": "localStorage.clear(); sessionStorage.clear();",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "131b0c1c-d8fa-4e0e-9535-1c9ccb2b666f",
+          "comment": "",
+          "command": "open",
+          "target": "/",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "25f1dd63-975b-4705-b0db-9e0d6fd80a0a",
+          "comment": "",
+          "command": "pause",
+          "target": "1500",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "4dcceb6a-208f-410a-ad60-a1dbaedff9c3",
+          "comment": "",
+          "command": "click",
+          "target": "id=hdrAuthBtn",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "e5f2a330-41c0-4f03-b5f1-7711167a6860",
+          "comment": "",
+          "command": "pause",
+          "target": "500",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "5a608b76-8e20-4486-b9b5-7de3008ca031",
+          "comment": "",
+          "command": "executeScript",
+          "target": "var e=document.getElementById('loginUsername'); e.focus(); e.value='khach1'; e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); return e.value;",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "a5cd1d4b-af58-4580-ae53-b3d5fde20b07",
+          "comment": "",
+          "command": "executeScript",
+          "target": "var e=document.getElementById('loginPass'); e.focus(); e.value='123456'; e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); return e.value;",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "f26669a7-56ce-4b14-ae97-d197dc76ef7d",
+          "comment": "",
+          "command": "click",
+          "target": "css=#formLogin .btn-submit",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "6e724176-11d6-43d9-882d-24fcade768fa",
+          "comment": "",
+          "command": "pause",
+          "target": "3500",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "2bace4a2-3c49-4c2a-86a5-0915d51c84ef",
+          "comment": "",
+          "command": "executeScript",
+          "target": "return getComputedStyle(document.getElementById('userInterface')).display;",
+          "targets": [],
+          "value": "ui"
+        },
+        {
+          "id": "441bf51c-b7b1-4752-af36-8dbacdd6d6f2",
+          "comment": "",
+          "command": "assert",
+          "target": "ui",
+          "targets": [],
+          "value": "block"
+        },
+        {
+          "id": "e0e248aa-1c7f-4671-b544-4853524936b2",
+          "comment": "",
+          "command": "executeScript",
+          "target": "function post(url,body){var x=new XMLHttpRequest();x.open('POST',url,false);x.setRequestHeader('Content-Type','application/json');x.send(JSON.stringify(body));try{return JSON.parse(x.responseText);}catch(e){return {status:false};}}post('/api/gio-hang/xoa',{ProductId:1});var r=post('/api/gio-hang/them',{ProductId:1,Quantity:1,UnitPrice:32000000});return r.status===true?'ok':'fail';",
+          "targets": [],
+          "value": "datDieuKien"
+        },
+        {
+          "id": "c60c8f9d-e570-46a7-ac41-498137b66cfe",
+          "comment": "",
+          "command": "assert",
+          "target": "datDieuKien",
+          "targets": [],
+          "value": "ok"
+        },
+        {
+          "id": "6ba5e912-cb9d-4c6f-96d0-b96c41726845",
+          "comment": "",
+          "command": "executeScript",
+          "target": "var p=new XMLHttpRequest(); p.open('GET','/api/phien',false); p.send(); var uid=JSON.parse(p.responseText).data.ma_user; var c=new XMLHttpRequest(); c.open('GET','/api/gio-hang/'+uid,false); c.send(); var j=JSON.parse(c.responseText); var it=(j.data||[]).find(function(i){return String(i.ProductId)==='1';}); return it?String(it.UnitPrice):'0';",
+          "targets": [],
+          "value": "donGia"
+        },
+        {
+          "id": "76b67758-7e04-401f-b144-4d8af0f6377b",
+          "comment": "",
+          "command": "executeScript",
+          "target": "loadCartFromServer(); return 'ok';",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "48285c1e-5fbd-4acb-a105-1c73f5d39db2",
+          "comment": "",
+          "command": "pause",
+          "target": "1000",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "9e01cc4a-269c-4b58-a8c7-a026b72614ad",
+          "comment": "",
+          "command": "executeScript",
+          "target": "openProductDetail(1); return 'ok';",
+          "targets": [],
+          "value": "moChiTiet"
+        },
+        {
+          "id": "d9a8b587-8b4d-438b-87af-f0081f3d47e1",
+          "comment": "",
+          "command": "assert",
+          "target": "moChiTiet",
+          "targets": [],
+          "value": "ok"
+        },
+        {
+          "id": "a19e40c5-1683-4799-a9dd-972af2bff575",
+          "comment": "",
+          "command": "waitForElementVisible",
+          "target": "css=#detailQtyInput",
+          "targets": [],
+          "value": "10000"
+        },
+        {
+          "id": "59b50b80-0c78-4ac4-9013-ee577de07ecb",
+          "comment": "",
+          "command": "executeScript",
+          "target": "var e=document.getElementById('detailQtyInput'); e.focus(); e.value='1'; e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); return e.value;",
+          "targets": [],
+          "value": "soLuongNhap"
+        },
+        {
+          "id": "bba5d232-075b-47ea-a2a2-79c424e35c1e",
+          "comment": "",
+          "command": "assert",
+          "target": "soLuongNhap",
+          "targets": [],
+          "value": "1"
+        },
+        {
+          "id": "86c0ebb2-9861-4dbb-912b-5f61535af8b3",
+          "comment": "",
+          "command": "executeScript",
+          "target": "var b=document.querySelector('#productDetailModal .checkout-btn'); if(!b) return 'fail'; b.click(); return 'ok';",
+          "targets": [],
+          "value": "clickThem"
+        },
+        {
+          "id": "0181bd54-e18e-4dcd-8e89-e934f83b377a",
+          "comment": "",
+          "command": "assert",
+          "target": "clickThem",
+          "targets": [],
+          "value": "ok"
+        },
+        {
+          "id": "79e0a740-86a1-4ff5-82e8-8ef543caa010",
+          "comment": "",
+          "command": "pause",
+          "target": "500",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "3d14238e-176e-4d4f-a022-30d39fc69c72",
+          "comment": "",
+          "command": "executeScript",
+          "target": "return document.getElementById('toast').textContent.indexOf('Đã thêm vào giỏ hàng!') >= 0;",
+          "targets": [],
+          "value": "thongBaoOk"
+        },
+        {
+          "id": "3ba4cfc7-d39e-4bfd-86f0-64852f427a67",
+          "comment": "",
+          "command": "assert",
+          "target": "thongBaoOk",
+          "targets": [],
+          "value": "true"
+        },
+        {
+          "id": "201fd6e1-65ea-499f-9fa2-0ca812bd22c2",
+          "comment": "",
+          "command": "pause",
+          "target": "1500",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "e57d9976-6dce-45ce-8d65-e0b9cc784d25",
+          "comment": "",
+          "command": "executeScript",
+          "target": "var p=new XMLHttpRequest(); p.open('GET','/api/phien',false); p.send(); var uid=JSON.parse(p.responseText).data.ma_user; var c=new XMLHttpRequest(); c.open('GET','/api/gio-hang/'+uid,false); c.send(); var j=JSON.parse(c.responseText); var it=(j.data||[]).find(function(i){return String(i.ProductId)==='1';}); return it?String(it.Quantity):'0';",
+          "targets": [],
+          "value": "soLuongGio"
+        },
+        {
+          "id": "8d5012cf-07ef-4e71-af05-3cfb445be140",
+          "comment": "",
+          "command": "assert",
+          "target": "soLuongGio",
+          "targets": [],
+          "value": "2"
+        },
+        {
+          "id": "38fc3419-0d77-4eeb-a5ea-c2f8a9d0832f",
+          "comment": "",
+          "command": "executeScript",
+          "target": "var p=new XMLHttpRequest(); p.open('GET','/api/phien',false); p.send(); var uid=JSON.parse(p.responseText).data.ma_user; var c=new XMLHttpRequest(); c.open('GET','/api/gio-hang/'+uid,false); c.send(); var j=JSON.parse(c.responseText); var it=(j.data||[]).find(function(i){return String(i.ProductId)==='1';}); return it ? (Number(it.Quantity)===2 && Number(it.Quantity)*Number(it.UnitPrice) === 2*Number(${donGia})) : false;",
+          "targets": [],
+          "value": "thanhTienOk"
+        },
+        {
+          "id": "bb0248d9-f065-4426-adbc-d53be2556d56",
+          "comment": "",
+          "command": "assert",
+          "target": "thanhTienOk",
+          "targets": [],
+          "value": "true"
+        },
+        {
+          "id": "64407042-5ec7-48f3-837a-39362432605d",
+          "comment": "",
+          "command": "executeScript",
+          "target": "openCart(); return 'ok';",
+          "targets": [],
+          "value": "moGio"
+        },
+        {
+          "id": "054815d9-f4ab-4f39-8250-3d567c783347",
+          "comment": "",
+          "command": "assert",
+          "target": "moGio",
+          "targets": [],
+          "value": "ok"
+        },
+        {
+          "id": "61c3f20e-cc2b-4793-8ff4-18a637bd23b0",
+          "comment": "",
+          "command": "pause",
+          "target": "3000",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "66e0e3a3-0a76-4157-8023-113835dec5b7",
+          "comment": "",
+          "command": "executeScript",
+          "target": "function post(url,body){var x=new XMLHttpRequest();x.open('POST',url,false);x.setRequestHeader('Content-Type','application/json');x.send(JSON.stringify(body));try{return JSON.parse(x.responseText);}catch(e){return {status:false};}}post('/api/gio-hang/xoa',{ProductId:1}); return 'ok';",
+          "targets": [],
+          "value": "donDep"
+        },
+        {
+          "id": "50ba301c-000a-4d5e-a147-7d7000965efb",
+          "comment": "",
+          "command": "assert",
+          "target": "donDep",
+          "targets": [],
+          "value": "ok"
+        },
+        {
+          "id": "12c07ac6-e634-4a03-abb3-aa6373c6575e",
+          "comment": "",
+          "command": "executeScript",
+          "target": "var p=new XMLHttpRequest(); p.open('GET','/api/phien',false); p.send(); var uid=JSON.parse(p.responseText).data.ma_user; var c=new XMLHttpRequest(); c.open('GET','/api/gio-hang/'+uid,false); c.send(); var j=JSON.parse(c.responseText); var it=(j.data||[]).find(function(i){return String(i.ProductId)==='1';}); return it?String(it.Quantity):'0';",
+          "targets": [],
+          "value": "qtySauDonDep"
+        },
+        {
+          "id": "2f2ea66b-0c14-4622-8f75-f0108e94ccd7",
+          "comment": "",
+          "command": "assert",
+          "target": "qtySauDonDep",
+          "targets": [],
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "id": "b9799208-1461-45f6-ac08-e99910cd00b1",
+      "name": "S3 Badge gio hang tang dung 1",
+      "commands": [
+        {
+          "id": "e9e87ba6-78ef-4ae4-94ba-6d659ac4c46d",
+          "comment": "",
+          "command": "open",
+          "target": "/",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "587038bb-a905-4ac3-8e9c-72a5dbf5af56",
+          "comment": "",
+          "command": "executeScript",
+          "target": "localStorage.clear(); sessionStorage.clear();",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "2a86c199-9a06-43e6-8edc-d4f01b961d59",
+          "comment": "",
+          "command": "open",
+          "target": "/",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "4cf4d6ed-8856-42f9-9848-41f76be8a8fd",
+          "comment": "",
+          "command": "pause",
+          "target": "1500",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "28a8e3c4-8c8f-457a-9ec5-8e5cfa8a2534",
+          "comment": "",
+          "command": "click",
+          "target": "id=hdrAuthBtn",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "5a3771d1-c20b-4910-9ed3-5dc29beb0376",
+          "comment": "",
+          "command": "pause",
+          "target": "500",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "f82f0bfe-c665-4f6d-9578-f671f03b1246",
+          "comment": "",
+          "command": "executeScript",
+          "target": "var e=document.getElementById('loginUsername'); e.focus(); e.value='khach1'; e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); return e.value;",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "8235343d-2700-4146-b2d5-2d871084caa6",
+          "comment": "",
+          "command": "executeScript",
+          "target": "var e=document.getElementById('loginPass'); e.focus(); e.value='123456'; e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); return e.value;",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "56b64144-f05c-478c-98d3-bc5c7ecc61f2",
+          "comment": "",
+          "command": "click",
+          "target": "css=#formLogin .btn-submit",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "b9a4c268-c033-4d05-b917-2f630f577a20",
+          "comment": "",
+          "command": "pause",
+          "target": "3500",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "536d7618-d909-4ca8-82dd-29578959358f",
+          "comment": "",
+          "command": "executeScript",
+          "target": "return getComputedStyle(document.getElementById('userInterface')).display;",
+          "targets": [],
+          "value": "ui"
+        },
+        {
+          "id": "f3f2f65e-4d0b-4e6c-a613-a01cd2eacd91",
+          "comment": "",
+          "command": "assert",
+          "target": "ui",
+          "targets": [],
+          "value": "block"
+        },
+        {
+          "id": "6794518e-1c12-40ed-934b-86822613c80e",
+          "comment": "",
+          "command": "executeScript",
+          "target": "function post(url,body){var x=new XMLHttpRequest();x.open('POST',url,false);x.setRequestHeader('Content-Type','application/json');x.send(JSON.stringify(body));try{return JSON.parse(x.responseText);}catch(e){return {status:false};}}post('/api/gio-hang/xoa',{ProductId:1});var r=post('/api/gio-hang/them',{ProductId:1,Quantity:1,UnitPrice:32000000});return r.status===true?'ok':'fail';",
+          "targets": [],
+          "value": "datDieuKien"
+        },
+        {
+          "id": "0f66261d-5595-4967-9b3c-f6a52575d1a9",
+          "comment": "",
+          "command": "assert",
+          "target": "datDieuKien",
+          "targets": [],
+          "value": "ok"
+        },
+        {
+          "id": "96b0dc51-e283-49ce-8e4c-e5030ff99f3b",
+          "comment": "",
+          "command": "executeScript",
+          "target": "var p=new XMLHttpRequest(); p.open('GET','/api/phien',false); p.send(); var uid=JSON.parse(p.responseText).data.ma_user; var c=new XMLHttpRequest(); c.open('GET','/api/gio-hang/'+uid,false); c.send(); var j=JSON.parse(c.responseText); var it=(j.data||[]).find(function(i){return String(i.ProductId)==='1';}); return it?String(it.UnitPrice):'0';",
+          "targets": [],
+          "value": "donGia"
+        },
+        {
+          "id": "1c82eab0-78fe-41c9-9a58-a9839b7f8385",
+          "comment": "",
+          "command": "executeScript",
+          "target": "loadCartFromServer(); return 'ok';",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "25aec6a7-f186-4524-904a-258a7ee510b1",
+          "comment": "",
+          "command": "pause",
+          "target": "1000",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "e754ab79-a328-46ae-95a7-218be962fb0d",
+          "comment": "",
+          "command": "storeText",
+          "target": "id=cartBadge",
+          "targets": [],
+          "value": "truoc"
+        },
+        {
+          "id": "2e18034a-54a5-4d33-9854-149641eda830",
+          "comment": "",
+          "command": "executeScript",
+          "target": "openProductDetail(1); return 'ok';",
+          "targets": [],
+          "value": "moChiTiet"
+        },
+        {
+          "id": "8198d975-f5fb-4da8-9ae7-5540797b75e3",
+          "comment": "",
+          "command": "assert",
+          "target": "moChiTiet",
+          "targets": [],
+          "value": "ok"
+        },
+        {
+          "id": "df908d04-4be2-403f-bf3b-48cf85f22eda",
+          "comment": "",
+          "command": "waitForElementVisible",
+          "target": "css=#detailQtyInput",
+          "targets": [],
+          "value": "10000"
+        },
+        {
+          "id": "3f6745af-ae6b-4c8c-98ef-2520a9c1bf8e",
+          "comment": "",
+          "command": "executeScript",
+          "target": "var e=document.getElementById('detailQtyInput'); e.focus(); e.value='1'; e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); return e.value;",
+          "targets": [],
+          "value": "soLuongNhap"
+        },
+        {
+          "id": "d25aa73a-5594-4ca7-8426-651c9430dd96",
+          "comment": "",
+          "command": "assert",
+          "target": "soLuongNhap",
+          "targets": [],
+          "value": "1"
+        },
+        {
+          "id": "d987623b-a57e-4d8e-9bcd-def814956c2c",
+          "comment": "",
+          "command": "executeScript",
+          "target": "var b=document.querySelector('#productDetailModal .checkout-btn'); if(!b) return 'fail'; b.click(); return 'ok';",
+          "targets": [],
+          "value": "clickThem"
+        },
+        {
+          "id": "d7cbb2eb-84ed-4d9e-8bc1-63fe62230f40",
+          "comment": "",
+          "command": "assert",
+          "target": "clickThem",
+          "targets": [],
+          "value": "ok"
+        },
+        {
+          "id": "2362d121-a520-46d5-9acf-0609a31f4b30",
+          "comment": "",
+          "command": "pause",
+          "target": "2000",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "2124b715-8c75-4ae9-a27c-10558594670a",
+          "comment": "",
+          "command": "storeText",
+          "target": "id=cartBadge",
+          "targets": [],
+          "value": "sau"
+        },
+        {
+          "id": "6bc83761-604f-4d98-98a0-b6856717b0d0",
+          "comment": "",
+          "command": "executeScript",
+          "target": "return Number(${sau}) - Number(${truoc});",
+          "targets": [],
+          "value": "delta"
+        },
+        {
+          "id": "89c41ac0-df7b-4a4b-aea5-652b75c72812",
+          "comment": "",
+          "command": "assert",
+          "target": "delta",
+          "targets": [],
+          "value": "1"
+        },
+        {
+          "id": "24ddaeb2-710b-4eff-946c-d35eee637d99",
+          "comment": "",
+          "command": "executeScript",
+          "target": "function post(url,body){var x=new XMLHttpRequest();x.open('POST',url,false);x.setRequestHeader('Content-Type','application/json');x.send(JSON.stringify(body));try{return JSON.parse(x.responseText);}catch(e){return {status:false};}}post('/api/gio-hang/xoa',{ProductId:1}); return 'ok';",
+          "targets": [],
+          "value": "donDep"
+        },
+        {
+          "id": "44493d2f-c43a-4d82-8222-5c67bda116e0",
+          "comment": "",
+          "command": "assert",
+          "target": "donDep",
+          "targets": [],
+          "value": "ok"
+        },
+        {
+          "id": "a322e3fb-9445-40b0-8af7-7159252b97a1",
+          "comment": "",
+          "command": "executeScript",
+          "target": "var p=new XMLHttpRequest(); p.open('GET','/api/phien',false); p.send(); var uid=JSON.parse(p.responseText).data.ma_user; var c=new XMLHttpRequest(); c.open('GET','/api/gio-hang/'+uid,false); c.send(); var j=JSON.parse(c.responseText); var it=(j.data||[]).find(function(i){return String(i.ProductId)==='1';}); return it?String(it.Quantity):'0';",
+          "targets": [],
+          "value": "qtySauDonDep"
+        },
+        {
+          "id": "cbb7700b-a63b-45bc-9688-64fe541f7870",
+          "comment": "",
+          "command": "assert",
+          "target": "qtySauDonDep",
+          "targets": [],
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "id": "e463d4f8-ec5e-4796-9c6b-724e1f4bfca6",
+      "name": "S4 Mo gio hang va kiem danh sach mon",
+      "commands": [
+        {
+          "id": "4a6f2b84-4b29-4649-b257-be8c1a45c64b",
+          "comment": "",
+          "command": "open",
+          "target": "/",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "43ab7122-1d3e-4cab-8c0d-baecbf1854bc",
+          "comment": "",
+          "command": "executeScript",
+          "target": "localStorage.clear(); sessionStorage.clear();",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "ea9366a1-ae5d-4484-b324-7c534b2947fb",
+          "comment": "",
+          "command": "open",
+          "target": "/",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "eed4536f-6d13-4e2b-8f5f-be681c88dd0a",
+          "comment": "",
+          "command": "pause",
+          "target": "1500",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "e2f20929-ddb2-4002-94a5-4d247fad5fd8",
+          "comment": "",
+          "command": "click",
+          "target": "id=hdrAuthBtn",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "4751047f-1b27-4393-80b8-0a1523fbdb6b",
+          "comment": "",
+          "command": "pause",
+          "target": "500",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "0d65f3ac-4da3-49a7-b5de-89118abf443e",
+          "comment": "",
+          "command": "executeScript",
+          "target": "var e=document.getElementById('loginUsername'); e.focus(); e.value='khach1'; e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); return e.value;",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "bf13fdf8-9ca3-4d28-9e7d-e7e23603c51c",
+          "comment": "",
+          "command": "executeScript",
+          "target": "var e=document.getElementById('loginPass'); e.focus(); e.value='123456'; e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); return e.value;",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "e221e813-8d2d-4d4c-a16b-286a2e7e9324",
+          "comment": "",
+          "command": "click",
+          "target": "css=#formLogin .btn-submit",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "850936b7-6e3e-4ca2-8038-58ec79d6281d",
+          "comment": "",
+          "command": "pause",
+          "target": "3500",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "fb927816-c25e-4ea6-b94d-4852667cd099",
+          "comment": "",
+          "command": "executeScript",
+          "target": "return getComputedStyle(document.getElementById('userInterface')).display;",
+          "targets": [],
+          "value": "ui"
+        },
+        {
+          "id": "b849849c-f02b-4942-b37a-e61e05739a31",
+          "comment": "",
+          "command": "assert",
+          "target": "ui",
+          "targets": [],
+          "value": "block"
+        },
+        {
+          "id": "ff077490-7182-4f01-a39e-d9cc4087ae53",
+          "comment": "",
+          "command": "executeScript",
+          "target": "function post(url,body){var x=new XMLHttpRequest();x.open('POST',url,false);x.setRequestHeader('Content-Type','application/json');x.send(JSON.stringify(body));try{return JSON.parse(x.responseText);}catch(e){return {status:false};}}post('/api/gio-hang/xoa',{ProductId:1});var r=post('/api/gio-hang/them',{ProductId:1,Quantity:1,UnitPrice:32000000});return r.status===true?'ok':'fail';",
+          "targets": [],
+          "value": "datDieuKien"
+        },
+        {
+          "id": "5fd95e01-6312-4c48-9ed9-170159e5a0d2",
+          "comment": "",
+          "command": "assert",
+          "target": "datDieuKien",
+          "targets": [],
+          "value": "ok"
+        },
+        {
+          "id": "250685b1-2a8d-4c0a-a6cf-279cfb1cb9f0",
+          "comment": "",
+          "command": "executeScript",
+          "target": "var p=new XMLHttpRequest(); p.open('GET','/api/phien',false); p.send(); var uid=JSON.parse(p.responseText).data.ma_user; var c=new XMLHttpRequest(); c.open('GET','/api/gio-hang/'+uid,false); c.send(); var j=JSON.parse(c.responseText); var it=(j.data||[]).find(function(i){return String(i.ProductId)==='1';}); return it?String(it.UnitPrice):'0';",
+          "targets": [],
+          "value": "donGia"
+        },
+        {
+          "id": "81fcfb37-7168-436a-8403-5bb4de6fd2ed",
+          "comment": "",
+          "command": "executeScript",
+          "target": "loadCartFromServer(); return 'ok';",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "2cb04d42-bb4d-4216-bac2-c7453a0ca01b",
+          "comment": "",
+          "command": "pause",
+          "target": "1000",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "ccc7246d-3de5-4c9c-a4a9-3160425938c9",
+          "comment": "",
+          "command": "executeScript",
+          "target": "openCart(); return 'ok';",
+          "targets": [],
+          "value": "moGio"
+        },
+        {
+          "id": "fbe8c842-3138-4135-b689-f6463ffa198c",
+          "comment": "",
+          "command": "assert",
+          "target": "moGio",
+          "targets": [],
+          "value": "ok"
+        },
+        {
+          "id": "e371dc13-cdfd-4064-8ad2-6f20f4276666",
+          "comment": "",
+          "command": "waitForElementVisible",
+          "target": "css=#cartOverlay.show",
+          "targets": [],
+          "value": "5000"
+        },
+        {
+          "id": "ff9eb865-643f-4910-b088-8268d1d5be6b",
+          "comment": "",
+          "command": "assertElementPresent",
+          "target": "css=#cartItemsList",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "f2ea478d-8a17-4d1e-b337-8237a7d1bc53",
+          "comment": "",
+          "command": "executeScript",
+          "target": "return document.getElementById('cartItemsList').children.length > 0;",
+          "targets": [],
+          "value": "coMon"
+        },
+        {
+          "id": "ebb44410-0c41-40cb-8765-85af693acd41",
+          "comment": "",
+          "command": "assert",
+          "target": "coMon",
+          "targets": [],
+          "value": "true"
+        },
+        {
+          "id": "01f145a4-e545-4a10-9d5a-35c4e2602eb0",
+          "comment": "",
+          "command": "executeScript",
+          "target": "var t=document.getElementById('cartTotalText').textContent; return t!=='0đ' && t.length>0;",
+          "targets": [],
+          "value": "coTongTien"
+        },
+        {
+          "id": "9daee61c-214f-4344-9894-68525ddbe774",
+          "comment": "",
+          "command": "assert",
+          "target": "coTongTien",
+          "targets": [],
+          "value": "true"
+        },
+        {
+          "id": "2749446d-f1d8-440e-9da3-fed418d9c575",
+          "comment": "",
+          "command": "pause",
+          "target": "3000",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "6af435e3-51cc-4ea3-838e-ab6f825cde18",
+          "comment": "",
+          "command": "executeScript",
+          "target": "function post(url,body){var x=new XMLHttpRequest();x.open('POST',url,false);x.setRequestHeader('Content-Type','application/json');x.send(JSON.stringify(body));try{return JSON.parse(x.responseText);}catch(e){return {status:false};}}post('/api/gio-hang/xoa',{ProductId:1}); return 'ok';",
+          "targets": [],
+          "value": "donDep"
+        },
+        {
+          "id": "34f1d5d0-e45c-4d09-a845-05ef313f4709",
+          "comment": "",
+          "command": "assert",
+          "target": "donDep",
+          "targets": [],
+          "value": "ok"
+        },
+        {
+          "id": "e5826812-c409-4225-83a8-ba102b2f3d8c",
+          "comment": "",
+          "command": "executeScript",
+          "target": "var p=new XMLHttpRequest(); p.open('GET','/api/phien',false); p.send(); var uid=JSON.parse(p.responseText).data.ma_user; var c=new XMLHttpRequest(); c.open('GET','/api/gio-hang/'+uid,false); c.send(); var j=JSON.parse(c.responseText); var it=(j.data||[]).find(function(i){return String(i.ProductId)==='1';}); return it?String(it.Quantity):'0';",
+          "targets": [],
+          "value": "qtySauDonDep"
+        },
+        {
+          "id": "6df911ac-30fd-412f-8070-f5892a264812",
+          "comment": "",
+          "command": "assert",
+          "target": "qtySauDonDep",
+          "targets": [],
+          "value": "0"
+        }
+      ]
+    }
+  ],
+  "suites": [
+    {
+      "id": "cb4d5712-c06e-4b32-b6e1-dca73cbbe707",
+      "name": "Default Suite",
+      "persistSession": false,
+      "parallel": false,
+      "timeout": 300,
+      "tests": [
+        "8fd8339d-8bc6-4f7c-b9fd-ae38ba292776",
+        "2c85e213-3010-4731-bd01-cd736b3dbba3",
+        "b9799208-1461-45f6-ac08-e99910cd00b1",
+        "e463d4f8-ec5e-4796-9c6b-724e1f4bfca6"
+      ]
+    }
+  ],
+  "urls": [
+    "http://127.0.0.1:5000"
+  ],
+  "plugins": []
+}

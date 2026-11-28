@@ -1,0 +1,24 @@
+$kind: http-request
+name: 16 - POST thất bại - Body không phải JSON hợp lệ
+description: |-
+  Kỹ thuật: Error Guessing (EG) - client gửi JSON bị thiếu (body cắt cụt) nhưng vẫn
+  khai báo Content-Type application/json. Flask không parse được body nên trả 400
+  trước khi vào BUS, dữ liệu không được ghi.
+  Kỳ vọng: HTTP 400, response là HTML (không phải JSON nghiệp vụ).
+url: "{{baseUrl}}/api/categories"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: '{ "name": "Danh muc loi JSON", '
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 400', function () { pm.response.to.have.status(400); });
+      pm.test('Khong tra ve JSON nghiep vu', function () {
+        const ct = pm.response.headers.get('Content-Type') || '';
+        pm.expect(ct).to.include('text/html');
+      });
+    language: text/javascript
+order: 8900

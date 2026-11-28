@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/api/categories"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      const b = pm.response.json();
+      const tenMoi = pm.collectionVariables.get('ten_danh_muc_moi');
+      const found = (b.data || []).find(function (c) { return c.category_name === tenMoi; });
+      pm.test('Danh muc da bi xoa khoi danh sach', function () { pm.expect(found).to.be.undefined; });
+    language: text/javascript
+order: 8000

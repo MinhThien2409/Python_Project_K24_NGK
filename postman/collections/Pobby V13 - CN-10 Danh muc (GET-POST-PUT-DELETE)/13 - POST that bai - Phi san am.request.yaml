@@ -1,0 +1,28 @@
+$kind: http-request
+name: 13 - POST thất bại - Phí sàn âm
+description: |-
+  Kỹ thuật: Boundary Value Analysis (BVA) - phí sàn hợp lệ là 0..50, gửi -1
+  (giá trị ngay dưới biên dưới).
+  Kỳ vọng: HTTP 200, status = false, thông báo "Phí sàn phải từ 0% đến 50%!".
+url: "{{baseUrl}}/api/categories"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "name": "Danh muc phi san am",
+      "phi_san": -1
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      const b = pm.response.json();
+      pm.test('Tu choi tao danh muc', function () { pm.expect(b.status).to.eql(false); });
+      pm.test('Thong bao phi san ngoai mien', function () {
+        pm.expect(b.message).to.eql('Phí sàn phải từ 0% đến 50%!');
+      });
+    language: text/javascript
+order: 8600

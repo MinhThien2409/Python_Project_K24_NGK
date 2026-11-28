@@ -1,0 +1,27 @@
+$kind: http-request
+name: 04l - PUT thất bại - Thiếu category_id trong body
+description: |-
+  Kỹ thuật DT: bỏ hẳn category_id trong body. Vì PUT dùng /api/categories nên backend
+  không có ID trên URL. Kỳ vọng HTTP 200, status=false, "Thiếu ID danh mục!".
+url: "{{baseUrl}}/api/categories"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "name": "{{ten_danh_muc_moi}}",
+      "phi_san": 7
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      const b = pm.response.json();
+      pm.test('Không cập nhật khi thiếu ID', function () { pm.expect(b.status).to.eql(false); });
+      pm.test('Thông báo thiếu ID', function () {
+        pm.expect(b.message).to.eql('Thiếu ID danh mục!');
+      });
+    language: text/javascript
+order: 6960

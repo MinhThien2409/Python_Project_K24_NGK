@@ -1,0 +1,8 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/api/dang-nhap"
+method: POST
+body:
+  type: json
+  content: '{ "tendangnhap": "khach1", "mat_khau": "123456" }'
+order: 2000

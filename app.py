@@ -34,6 +34,15 @@ def _json_body():
     return data if isinstance(data, dict) else None
 
 
+def _category_id_from_body(data):
+    """Đọc category_id từ body JSON (hỗ trợ các tên trường hay dùng)."""
+    for key in ("category_id", "ma_danh_muc", "id"):
+        value = data.get(key)
+        if value not in (None, ""):
+            return value
+    return None
+
+
 def _active_user():
     """Lấy user hiện tại từ session và xác nhận tài khoản vẫn hoạt động."""
     user_id = session.get('user_id')
@@ -302,20 +311,49 @@ def add_category():
     return jsonify(category_bus.them_category(data.get('name'), data.get('phi_san', 0)))
 
 
+@app.route('/api/categories', methods=['PUT'])
 @app.route('/api/categories/<int:category_id>', methods=['PUT'])
-def update_category(category_id):
+def update_category(category_id=None):
+    """Sửa danh mục: nhận category_id từ URL hoặc từ body JSON."""
     gate = user_bus.kiem_tra_quyen_quan_ly(session.get('user_id'))
     if not gate.get('status'):
         return jsonify(gate), 403
-    data = request.json or {}
+    data = _json_body()
+    if data is None:
+        return jsonify({"status": False, "message": "Dữ liệu gửi lên không hợp lệ!",
+                        "data": None}), 400
+    if category_id is None:
+        category_id = _category_id_from_body(data)
+    if category_id in (None, ""):
+        return jsonify({"status": False, "message": "Thiếu ID danh mục!", "data": None})
+    try:
+        category_id = int(category_id)
+    except (TypeError, ValueError):
+        return jsonify({"status": False, "message": "ID danh mục không hợp lệ!",
+                        "data": None}), 400
     return jsonify(category_bus.sua_category(category_id, data.get('name'), data.get('phi_san', 0)))
 
+
+@app.route('/api/categories', methods=['DELETE'])
 @app.route('/api/categories/<int:category_id>', methods=['DELETE'])
-def delete_category(category_id):
-    """Xóa danh mục (quyền Quản lý)."""
+def delete_category(category_id=None):
+    """Xóa danh mục (quyền Quản lý): nhận ID từ URL hoặc từ body JSON."""
     gate = user_bus.kiem_tra_quyen_quan_ly(session.get('user_id'))
     if not gate.get('status'):
         return jsonify(gate), 403
+    data = _json_body()
+    if category_id is None:
+        if data is None:
+            return jsonify({"status": False, "message": "Dữ liệu gửi lên không hợp lệ!",
+                            "data": None}), 400
+        category_id = _category_id_from_body(data)
+    if category_id in (None, ""):
+        return jsonify({"status": False, "message": "Thiếu ID danh mục!", "data": None})
+    try:
+        category_id = int(category_id)
+    except (TypeError, ValueError):
+        return jsonify({"status": False, "message": "ID danh mục không hợp lệ!",
+                        "data": None}), 400
     return jsonify(category_bus.xoa_category(category_id))
 
 # ==========================================

@@ -1,0 +1,35 @@
+$kind: http-request
+name: 12 - POST thất bại - Tên quá 100 ký tự
+description: |-
+  Kỹ thuật: Boundary Value Analysis (BVA) - biên trên của tên danh mục là 100 ký tự,
+  gửi 101 ký tự (giá trị vừa vượt biên).
+  Kỳ vọng: HTTP 200, status = false, thông báo "Tên danh mục quá dài (tối đa 100 ký tự)!".
+url: "{{baseUrl}}/api/categories"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "name": "{{ten_qua_dai}}",
+      "phi_san": 5
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      pm.collectionVariables.set('ten_qua_dai', 'D'.repeat(101));
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      const b = pm.response.json();
+      pm.test('Ten gui len dai 101 ky tu', function () {
+        pm.expect(pm.collectionVariables.get('ten_qua_dai').length).to.eql(101);
+      });
+      pm.test('Tu choi tao danh muc', function () { pm.expect(b.status).to.eql(false); });
+      pm.test('Thong bao ten qua dai', function () {
+        pm.expect(b.message).to.eql('Tên danh mục quá dài (tối đa 100 ký tự)!');
+      });
+    language: text/javascript
+order: 8500

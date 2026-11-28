@@ -1,0 +1,37 @@
+$kind: http-request
+name: 04o - PUT thất bại - Chưa đăng nhập
+description: |-
+  Kỹ thuật Access Matrix (AM): dùng host {{hostNoSession}} để không gửi cookie phiên
+  Quản lý (cookie được lưu cho localhost). Kỳ vọng HTTP 403, status=false,
+  "Bạn chưa đăng nhập!". Không làm thay đổi dữ liệu.
+url: "{{hostNoSession}}/api/categories"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "category_id": {{category_id}},
+      "name": "{{ten_danh_muc_moi}}",
+      "phi_san": 7
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      const base = pm.variables.replaceIn('{{baseUrl}}');
+      const alt = base.indexOf('//localhost') >= 0
+        ? base.replace('//localhost', '//127.0.0.1')
+        : base.replace('//127.0.0.1', '//localhost');
+      pm.collectionVariables.set('hostNoSession', alt);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 403', function () { pm.response.to.have.status(403); });
+      const b = pm.response.json();
+      pm.test('Từ chối PUT khi chưa đăng nhập', function () { pm.expect(b.status).to.eql(false); });
+      pm.test('Thông báo chưa đăng nhập', function () {
+        pm.expect(b.message).to.eql('Bạn chưa đăng nhập!');
+      });
+    language: text/javascript
+order: 6990

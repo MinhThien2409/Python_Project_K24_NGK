@@ -1,0 +1,25 @@
+$kind: http-request
+name: 04k - PUT thất bại - Body JSON bị cắt
+description: |-
+  Kỹ thuật Error Guessing: gửi JSON bị cắt nhưng khai báo application/json.
+  Backend dùng get_json(silent=True) nên trả 400 có JSON lỗi, không rơi vào 500.
+  Kỳ vọng HTTP 400, status=false, "Dữ liệu gửi lên không hợp lệ!".
+url: "{{baseUrl}}/api/categories"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    { "category_id": {{category_id}},
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 400', function () { pm.response.to.have.status(400); });
+      const b = pm.response.json();
+      pm.test('Không cập nhật', function () { pm.expect(b.status).to.eql(false); });
+      pm.test('Thông báo dữ liệu không hợp lệ', function () {
+        pm.expect(b.message).to.eql('Dữ liệu gửi lên không hợp lệ!');
+      });
+    language: text/javascript
+order: 6950

@@ -1,0 +1,27 @@
+$kind: http-request
+name: 11 - POST thất bại - Tên rỗng
+description: |-
+  Kỹ thuật: Equivalence Partitioning (EP) - lớp không hợp lệ "chuỗi rỗng".
+  Kỳ vọng: HTTP 200, status = false, thông báo "Tên danh mục không được để trống!".
+url: "{{baseUrl}}/api/categories"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "name": "",
+      "phi_san": 5
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      const b = pm.response.json();
+      pm.test('Tu choi tao danh muc', function () { pm.expect(b.status).to.eql(false); });
+      pm.test('Thong bao ten rong', function () {
+        pm.expect(b.message).to.eql('Tên danh mục không được để trống!');
+      });
+    language: text/javascript
+order: 8400

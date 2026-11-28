@@ -1,0 +1,27 @@
+$kind: http-request
+name: 18 - Đăng nhập Khách hàng (chuẩn bị test sai quyền)
+description: |-
+  Đổi phiên hiện tại sang tài khoản Customer để kiểm tra phân quyền ở request 19.
+  Request 20 sẽ đăng nhập lại Quản lý để khôi phục phiên cho các lần chạy sau.
+url: "{{baseUrl}}/api/dang-nhap"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "tendangnhap": "khach1",
+      "mat_khau": "123456"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      const b = pm.response.json();
+      pm.test('Dang nhap Customer thanh cong', function () { pm.expect(b.status).to.eql(true); });
+      pm.test('Dung vai tro Customer', function () {
+        pm.expect(b.data.ten_vai_tro).to.eql('Customer');
+      });
+    language: text/javascript
+order: 9100

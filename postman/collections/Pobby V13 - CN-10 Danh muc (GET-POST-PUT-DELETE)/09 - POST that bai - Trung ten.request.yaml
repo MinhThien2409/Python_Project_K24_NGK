@@ -1,0 +1,36 @@
+$kind: http-request
+name: 09 - POST thất bại - Trùng tên danh mục
+description: |-
+  Kỹ thuật: Decision Table (DT) - nhánh "tên đã tồn tại".
+  Gửi tên của một danh mục đang có (viết hoa + thêm khoảng trắng hai đầu) để kiểm
+  tra DAO so sánh không phân biệt hoa/thường và tự trim trước khi báo trùng.
+  Kỳ vọng: HTTP 200, status = false, không tạo thêm bản ghi.
+url: "{{baseUrl}}/api/categories"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "name": "{{ten_danh_muc_ton_tai_hoa}}",
+      "phi_san": 5
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      const ten = pm.collectionVariables.get('ten_danh_muc_ton_tai') || '';
+      pm.collectionVariables.set('ten_danh_muc_ton_tai_hoa', '  ' + ten.toUpperCase() + '  ');
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      const b = pm.response.json();
+      const ten = pm.collectionVariables.get('ten_danh_muc_ton_tai') || '';
+      pm.test('Khong tao danh muc trung', function () { pm.expect(b.status).to.eql(false); });
+      pm.test('Thong bao trung ten', function () {
+        pm.expect(b.message).to.include('đã tồn tại');
+        pm.expect(b.message.toLowerCase()).to.include(ten.toLowerCase());
+      });
+    language: text/javascript
+order: 8200

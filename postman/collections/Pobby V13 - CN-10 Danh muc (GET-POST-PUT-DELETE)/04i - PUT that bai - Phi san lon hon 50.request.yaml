@@ -1,0 +1,28 @@
+$kind: http-request
+name: 04i - PUT thất bại - Phí sàn lớn hơn 50
+description: |-
+  Kỹ thuật BVA: phi_san = 50.1, vượt biên trên 50.
+  Kỳ vọng HTTP 200, status=false, "Phí sàn phải từ 0% đến 50%!".
+url: "{{baseUrl}}/api/categories"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "category_id": {{category_id}},
+      "name": "{{ten_danh_muc_moi}}",
+      "phi_san": 50.1
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      const b = pm.response.json();
+      pm.test('Không cập nhật phí > 50', function () { pm.expect(b.status).to.eql(false); });
+      pm.test('Thông báo phí ngoài khoảng 0-50', function () {
+        pm.expect(b.message).to.eql('Phí sàn phải từ 0% đến 50%!');
+      });
+    language: text/javascript
+order: 6800

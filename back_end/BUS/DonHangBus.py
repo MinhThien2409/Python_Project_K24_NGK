@@ -366,6 +366,7 @@ class DonHangBus:
         if not user_id:
             return {"status": False, "message": "Lỗi xác thực người dùng"}
         try:
+            ma_nguoi_dung =int (user_id)
             ma_don = int(order_id)
         except (TypeError, ValueError):
             return {"status": False, "message": "Không tìm thấy đơn hàng!"}
@@ -377,7 +378,8 @@ class DonHangBus:
             chu_don = int(don.get("UserId", 0))
         except (TypeError, ValueError):
             chu_don = 0
-        if chu_don != int(user_id):
+
+        if chu_don != ma_nguoi_dung:
             return {"status": False,
                     "message": "Bạn không có quyền hủy đơn hàng này!"}
         hien_tai = don.get("Status")

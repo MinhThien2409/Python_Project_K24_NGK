@@ -1,0 +1,23 @@
+$kind: http-request
+name: 08 - GET danh sách (lấy tên có sẵn để test trùng)
+description: |-
+  Bước chuẩn bị cho nhóm kiểm thử POST thất bại. Đọc danh sách danh mục hiện có
+  và lưu tên của danh mục đầu tiên vào biến `ten_danh_muc_ton_tai` để dùng cho
+  trường hợp "trùng tên". Request chỉ đọc, không tạo dữ liệu.
+url: "{{baseUrl}}/api/categories"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      const b = pm.response.json();
+      pm.test('Co danh muc de test trung ten', function () {
+        pm.expect(b.status).to.eql(true);
+        pm.expect(b.data).to.be.an('array');
+        pm.expect(b.data.length).to.be.above(0);
+      });
+      if (b.data && b.data.length > 0) {
+        pm.collectionVariables.set('ten_danh_muc_ton_tai', b.data[0].category_name);
+      }
+    language: text/javascript
+order: 8100

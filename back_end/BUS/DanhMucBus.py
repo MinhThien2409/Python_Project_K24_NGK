@@ -1,8 +1,21 @@
 from back_end.DAO.DanhMucDao import DanhMucDao
 from back_end.Model.DanhMuc import DanhMuc
+import math
 
 # ─── Hằng số validate danh mục (T048) ───
 TEN_DANH_MUC_TOI_DA = 100
+
+
+def doc_phi_san(gia_tri):
+    try:
+        phi = float(gia_tri)
+    except (TypeError, ValueError):
+        return None, "Phí sàn không hợp lệ!"
+    if not math.isfinite(phi):
+        return None, "Phí sàn không hợp lệ!"
+    if phi < 0 or phi > 50:
+        return None, "Phí sàn phải từ 0% đến 50%!"
+    return phi, None
 
 
 class DanhMucBus:
@@ -15,6 +28,8 @@ class DanhMucBus:
         data = self.dao.lay_tat_ca()
         return {"status": True, "data": data}
 
+
+
     def them_category(self, ten, phi_san=0):
         ten = (ten or "").strip()
         if not ten:
@@ -24,12 +39,9 @@ class DanhMucBus:
         if self.dao.kiem_tra_ten_ton_tai(ten):
             return {"status": False, "message": f"Danh mục '{ten}' đã tồn tại!"}
 
-        try:
-            phi_san = float(phi_san)
-            if phi_san < 0 or phi_san > 50:
-                return {"status": False, "message": "Phí sàn phải từ 0% đến 50%!"}
-        except:
-            return {"status": False, "message": "Phí sàn không hợp lệ!"}
+        phi_san, loi = doc_phi_san(phi_san)
+        if loi:
+            return {"status": False, "message": loi}
 
         ok = self.dao.them(DanhMuc(CategoryName=ten, PlatformFeePercent=phi_san))
         if ok:
@@ -45,12 +57,9 @@ class DanhMucBus:
         if self.dao.kiem_tra_ten_ton_tai(ten_moi, tru_id=category_id):
             return {"status": False, "message": f"Danh mục '{ten_moi}' đã tồn tại!"}
 
-        try:
-            phi_san = float(phi_san)
-            if phi_san < 0 or phi_san > 50:
-                return {"status": False, "message": "Phí sàn phải từ 0% đến 50%!"}
-        except:
-            return {"status": False, "message": "Phí sàn không hợp lệ!"}
+        phi_san, loi = doc_phi_san(phi_san)
+        if loi:
+            return {"status": False, "message": loi}
 
         ok = self.dao.sua(DanhMuc(CategoryId=category_id, CategoryName=ten_moi,
                                   PlatformFeePercent=phi_san))

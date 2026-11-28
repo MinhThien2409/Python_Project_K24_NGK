@@ -1,0 +1,32 @@
+$kind: http-request
+name: 04n - PUT thất bại - Không tìm thấy danh mục
+description: |-
+  Kỹ thuật EG: category_id = 999999 (không tồn tại) với tên mới chưa từng có.
+  Kỳ vọng HTTP 200, status=false, "Không tìm thấy danh mục!".
+url: "{{baseUrl}}/api/categories"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "category_id": 999999,
+      "name": "{{ten_moi_khong_ton_tai_put}}",
+      "phi_san": 7
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      pm.collectionVariables.set('ten_moi_khong_ton_tai_put', 'Danh muc that bai ' + Date.now());
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      const b = pm.response.json();
+      pm.test('Không cập nhật danh mục thiếu', function () { pm.expect(b.status).to.eql(false); });
+      pm.test('Thông báo không tìm thấy', function () {
+        pm.expect(b.message).to.eql('Không tìm thấy danh mục!');
+      });
+    language: text/javascript
+order: 6980

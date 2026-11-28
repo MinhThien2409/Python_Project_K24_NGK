@@ -1,0 +1,27 @@
+$kind: http-request
+name: 04c - PUT thất bại - Thiếu trường tên
+description: |-
+  Kỹ thuật Decision Table (DT): thiếu name. HTTP 200, status=false,
+  "Tên danh mục không được để trống!". Không cập nhật dữ liệu.
+url: "{{baseUrl}}/api/categories"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "category_id": {{category_id}},
+      "phi_san": 7
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      const b = pm.response.json();
+      pm.test('Không cập nhật', function () { pm.expect(b.status).to.eql(false); });
+      pm.test('Thông báo thiếu tên', function () {
+        pm.expect(b.message).to.eql('Tên danh mục không được để trống!');
+      });
+    language: text/javascript
+order: 6200

@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/api/dang-nhap"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "tendangnhap": "quanly1",
+      "mat_khau": "123456"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      const b = pm.response.json();
+      pm.test('Dang nhap thanh cong', function () { pm.expect(b.status).to.eql(true); });
+      pm.test('Dung vai tro Quan ly', function () { pm.expect(b.data.ten_vai_tro).to.eql('Quản lý'); });
+    language: text/javascript
+order: 1000

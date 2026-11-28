@@ -1,0 +1,11 @@
+$kind: http-request
+name: http://127.0.0.1:5000/api/dang-nhap
+description: 'Generated from cURL: curl -X POST http://127.0.0.1:5000/api/dang-nhap -H "Content-Type: application/json" -d "{\"tendangnhap\":\"abc\",\"mat_khau\":\"123456\"}"'
+url: "{{baseUrl}}/api/dang-nhap"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"tendangnhap":"admin","mat_khau":"123456"}'
+order: 1000

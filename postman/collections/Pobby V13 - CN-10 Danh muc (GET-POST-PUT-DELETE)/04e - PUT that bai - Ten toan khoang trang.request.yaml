@@ -1,0 +1,28 @@
+$kind: http-request
+name: 04e - PUT thất bại - Tên toàn khoảng trắng
+description: |-
+  Kỹ thuật EP: name = "   " nhưng BUS trim() trước khi kiểm tra.
+  Kỳ vọng HTTP 200, status=false, "Tên danh mục không được để trống!".
+url: "{{baseUrl}}/api/categories"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "category_id": {{category_id}},
+      "name": "   ",
+      "phi_san": 7
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      const b = pm.response.json();
+      pm.test('Không cập nhật', function () { pm.expect(b.status).to.eql(false); });
+      pm.test('Trim rồi vẫn báo thiếu tên', function () {
+        pm.expect(b.message).to.eql('Tên danh mục không được để trống!');
+      });
+    language: text/javascript
+order: 6400

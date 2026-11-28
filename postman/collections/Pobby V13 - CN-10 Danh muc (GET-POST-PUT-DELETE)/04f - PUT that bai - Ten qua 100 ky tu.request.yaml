@@ -1,0 +1,33 @@
+$kind: http-request
+name: 04f - PUT thất bại - Tên quá 100 ký tự
+description: |-
+  Kỹ thuật Boundary Value Analysis (BVA): biên tên 100 ký tự, dùng 101 ký tự.
+  Pre-request sinh chuỗi 101 ký tự. Kỳ vọng HTTP 200, status=false,
+  "Tên danh mục quá dài (tối đa 100 ký tự)!".
+url: "{{baseUrl}}/api/categories"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "category_id": {{category_id}},
+      "name": "{{ten_qua_dai_put}}",
+      "phi_san": 7
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      pm.collectionVariables.set('ten_qua_dai_put', 'D'.repeat(101));
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      const b = pm.response.json();
+      pm.test('Không cập nhật', function () { pm.expect(b.status).to.eql(false); });
+      pm.test('Thông báo quá 100 ký tự', function () {
+        pm.expect(b.message).to.eql('Tên danh mục quá dài (tối đa 100 ký tự)!');
+      });
+    language: text/javascript
+order: 6500

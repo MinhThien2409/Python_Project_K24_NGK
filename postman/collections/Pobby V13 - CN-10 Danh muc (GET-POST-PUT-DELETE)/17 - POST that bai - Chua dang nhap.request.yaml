@@ -1,0 +1,38 @@
+$kind: http-request
+name: 17 - POST thất bại - Chưa đăng nhập
+description: |-
+  Kỹ thuật: Access Matrix (AM) - gọi endpoint ghi khi không có phiên đăng nhập.
+  Request dùng host dự phòng `{{hostNoSession}}` (127.0.0.1) trong khi phiên Quản lý
+  được lưu cho host `localhost`, nên cookie phiên không được gửi kèm. Cách này cố ý
+  không phụ thuộc thứ tự chạy và không cần xóa cookie của các request trước.
+  Kỳ vọng: HTTP 403, status = false, thông báo "Bạn chưa đăng nhập!".
+url: "{{hostNoSession}}/api/categories"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "name": "Danh muc chua dang nhap",
+      "phi_san": 5
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      const base = pm.variables.replaceIn('{{baseUrl}}');
+      const alt = base.indexOf('//localhost') >= 0
+        ? base.replace('//localhost', '//127.0.0.1')
+        : base.replace('//127.0.0.1', '//localhost');
+      pm.collectionVariables.set('hostNoSession', alt);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 403', function () { pm.response.to.have.status(403); });
+      const b = pm.response.json();
+      pm.test('Tu choi khi chua dang nhap', function () { pm.expect(b.status).to.eql(false); });
+      pm.test('Thong bao chua dang nhap', function () {
+        pm.expect(b.message).to.eql('Bạn chưa đăng nhập!');
+      });
+    language: text/javascript
+order: 9000

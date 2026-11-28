@@ -1,0 +1,28 @@
+$kind: http-request
+name: 04j - PUT thất bại - Phí sàn không phải số
+description: |-
+  Kỹ thuật EP: phi_san = "abc" không chuyển được sang số.
+  Kỳ vọng HTTP 200, status=false, "Phí sàn không hợp lệ!".
+url: "{{baseUrl}}/api/categories"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "category_id": {{category_id}},
+      "name": "{{ten_danh_muc_moi}}",
+      "phi_san": "abc"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      const b = pm.response.json();
+      pm.test('Không cập nhật phí sai kiểu', function () { pm.expect(b.status).to.eql(false); });
+      pm.test('Thông báo phí không hợp lệ', function () {
+        pm.expect(b.message).to.eql('Phí sàn không hợp lệ!');
+      });
+    language: text/javascript
+order: 6900

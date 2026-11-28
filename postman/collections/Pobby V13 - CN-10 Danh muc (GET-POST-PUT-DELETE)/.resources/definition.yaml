@@ -1,0 +1,24 @@
+$kind: collection
+name: Pobby V13 - CN-10 Danh muc (GET/POST/PUT/DELETE)
+description: |-
+  Bộ kiểm thử API cho CN-10 (Danh mục sản phẩm) với đủ 4 phương thức GET, POST, PUT,
+  DELETE. Chạy tuần tự bằng newman/Collection Runner, dùng chung cookie phiên đăng nhập
+  Quản lý. PUT và DELETE nhận category_id từ body JSON trên cùng đường dẫn /api/categories.
+  Nhóm 04b-04o bổ sung các trường hợp PUT thất bại: thiếu/tên rỗng/toàn khoảng trắng,
+  quá 100 ký tự, trùng tên, phí sàn âm / >50 / sai kiểu, body JSON hỏng, thiếu/ID sai
+  kiểu/không tồn tại và chưa đăng nhập (403).
+  Nhóm 08-20 bổ sung 10 trường hợp POST thất bại: trùng tên, thiếu tên, tên rỗng,
+  tên quá 100 ký tự, phí sàn âm, phí sàn lớn hơn 50, phí sàn không phải số, body không
+  phải JSON, chưa đăng nhập (403) và sai quyền Customer (403). Các request 04b, 08, 18
+  và 20 chỉ đọc danh sách hoặc đăng nhập, không tạo thêm dữ liệu.
+variables:
+  baseUrl: http://localhost:5000
+  ten_danh_muc: ""
+  ten_danh_muc_moi: ""
+  category_id: ""
+  ten_danh_muc_ton_tai_hoa: ""
+  ten_danh_muc_ton_tai_put: ""
+  ten_qua_dai_put: ""
+  ten_moi_khong_ton_tai_put: ""
+  hostNoSession: ""
+  ten_qua_dai: ""

@@ -1,0 +1,26 @@
+$kind: http-request
+name: 04 - PUT cap nhat danh muc
+description: |-
+  Cap nhat danh muc theo id truyen trong body JSON (khong dat id tren URL).
+  Duong dan van la /api/categories; backend doc category_id tu body.
+url: "{{baseUrl}}/api/categories"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "category_id": {{category_id}},
+      "name": "{{ten_danh_muc_moi}}",
+      "phi_san": 7
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      const b = pm.response.json();
+      pm.test('Cap nhat thanh cong', function () { pm.expect(b.status).to.eql(true); });
+      pm.test('Thong bao cap nhat', function () { pm.expect(b.message).to.include('cập nhật'); });
+    language: text/javascript
+order: 5000

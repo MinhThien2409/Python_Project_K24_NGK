@@ -1,0 +1,1407 @@
+{
+  "info": {
+    "name": "Pobby V13 - CN-10 Danh muc (GET/POST/PUT/DELETE)",
+    "description": "Bộ kiểm thử API cho CN-10 (Danh mục sản phẩm) với đủ 4 phương thức GET, POST, PUT,\nDELETE. Chạy tuần tự bằng newman/Collection Runner, dùng chung cookie phiên đăng nhập\nQuản lý. PUT và DELETE nhận category_id từ body JSON trên cùng đường dẫn /api/categories.\nNhóm 04b-04o bổ sung các trường hợp PUT thất bại: thiếu/tên rỗng/toàn khoảng trắng,\nquá 100 ký tự, trùng tên, phí sàn âm / >50 / sai kiểu, body JSON hỏng, thiếu/ID sai\nkiểu/không tồn tại và chưa đăng nhập (403).\nNhóm 08-20 bổ sung 10 trường hợp POST thất bại: trùng tên, thiếu tên, tên rỗng,\ntên quá 100 ký tự, phí sàn âm, phí sàn lớn hơn 50, phí sàn không phải số, body không\nphải JSON, chưa đăng nhập (403) và sai quyền Customer (403). Các request 04b, 08, 18\nvà 20 chỉ đọc danh sách hoặc đăng nhập, không tạo thêm dữ liệu.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 - Dang nhap Quan ly",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/dang-nhap",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tendangnhap\": \"quanly1\",\n  \"mat_khau\": \"123456\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const b = pm.response.json();",
+              "pm.test('Dang nhap thanh cong', function () { pm.expect(b.status).to.eql(true); });",
+              "pm.test('Dung vai tro Quan ly', function () { pm.expect(b.data.ten_vai_tro).to.eql('Quản lý'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 - GET danh sach danh muc",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/categories"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const b = pm.response.json();",
+              "pm.test('status = true', function () { pm.expect(b.status).to.eql(true); });",
+              "pm.test('data la mang va co danh muc seed', function () {",
+              "  pm.expect(b.data).to.be.an('array');",
+              "  pm.expect(b.data.length).to.be.above(0);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - POST tao danh muc",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"{{ten_danh_muc}}\",\n  \"phi_san\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ts = Date.now();",
+              "pm.collectionVariables.set('ten_danh_muc', 'Danh muc Auto ' + ts);",
+              "pm.collectionVariables.set('ten_danh_muc_moi', 'Danh muc Auto ' + ts + ' (da sua)');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const b = pm.response.json();",
+              "pm.test('Tao danh muc thanh cong', function () { pm.expect(b.status).to.eql(true); });",
+              "pm.test('Thong bao co ten danh muc', function () {",
+              "  pm.expect(b.message).to.include('thêm danh mục');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - GET tim id danh muc vua tao",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/categories"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const b = pm.response.json();",
+              "const ten = pm.collectionVariables.get('ten_danh_muc');",
+              "const found = (b.data || []).find(function (c) { return c.category_name === ten; });",
+              "pm.test('Tim thay danh muc vua tao', function () { pm.expect(found).to.be.an('object'); });",
+              "if (found) {",
+              "  pm.collectionVariables.set('category_id', found.category_id);",
+              "  pm.test('Phi san = 5', function () { pm.expect(Number(found.platform_fee_percent)).to.eql(5); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - PUT cap nhat danh muc",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories",
+        "description": "Cap nhat danh muc theo id truyen trong body JSON (khong dat id tren URL).\nDuong dan van la /api/categories; backend doc category_id tu body.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"category_id\": {{category_id}},\n  \"name\": \"{{ten_danh_muc_moi}}\",\n  \"phi_san\": 7\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const b = pm.response.json();",
+              "pm.test('Cap nhat thanh cong', function () { pm.expect(b.status).to.eql(true); });",
+              "pm.test('Thong bao cap nhat', function () { pm.expect(b.message).to.include('cập nhật'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - GET xac nhan da cap nhat",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/categories"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const b = pm.response.json();",
+              "const tenMoi = pm.collectionVariables.get('ten_danh_muc_moi');",
+              "const found = (b.data || []).find(function (c) { return c.category_name === tenMoi; });",
+              "pm.test('Ten moi xuat hien trong danh sach', function () { pm.expect(found).to.be.an('object'); });",
+              "if (found) {",
+              "  pm.test('Phi san da doi thanh 7', function () { pm.expect(Number(found.platform_fee_percent)).to.eql(7); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04b - GET lấy tên có sẵn để test trùng PUT",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/categories",
+        "description": "Chuẩn bị dữ liệu cho ca PUT trùng tên: lấy tên một danh mục KHÁC với\ncategory_id đang dùng, lưu vào biến ten_danh_muc_ton_tai_put.\nRequest chỉ đọc, không tạo/sửa dữ liệu."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const b = pm.response.json();",
+              "const id = Number(pm.collectionVariables.get('category_id'));",
+              "const other = (b.data || []).find(function (c) { return Number(c.category_id) !== id; });",
+              "pm.test('Có danh mục khác để test trùng tên', function () {",
+              "  pm.expect(b.status).to.eql(true);",
+              "  pm.expect(other).to.be.an('object');",
+              "});",
+              "if (other) {",
+              "  pm.collectionVariables.set('ten_danh_muc_ton_tai_put', other.category_name);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04c - PUT thất bại - Thiếu trường tên",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories",
+        "description": "Kỹ thuật Decision Table (DT): thiếu name. HTTP 200, status=false,\n\"Tên danh mục không được để trống!\". Không cập nhật dữ liệu.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"category_id\": {{category_id}},\n  \"phi_san\": 7\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const b = pm.response.json();",
+              "pm.test('Không cập nhật', function () { pm.expect(b.status).to.eql(false); });",
+              "pm.test('Thông báo thiếu tên', function () {",
+              "  pm.expect(b.message).to.eql('Tên danh mục không được để trống!');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04d - PUT thất bại - Tên rỗng",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories",
+        "description": "Kỹ thuật Equivalent Partitioning (EP): name = \"\". HTTP 200, status=false,\n\"Tên danh mục không được để trống!\".",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"category_id\": {{category_id}},\n  \"name\": \"\",\n  \"phi_san\": 7\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const b = pm.response.json();",
+              "pm.test('Không cập nhật', function () { pm.expect(b.status).to.eql(false); });",
+              "pm.test('Thông báo tên rỗng', function () {",
+              "  pm.expect(b.message).to.eql('Tên danh mục không được để trống!');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04e - PUT thất bại - Tên toàn khoảng trắng",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories",
+        "description": "Kỹ thuật EP: name = \"   \" nhưng BUS trim() trước khi kiểm tra.\nKỳ vọng HTTP 200, status=false, \"Tên danh mục không được để trống!\".",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"category_id\": {{category_id}},\n  \"name\": \"   \",\n  \"phi_san\": 7\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const b = pm.response.json();",
+              "pm.test('Không cập nhật', function () { pm.expect(b.status).to.eql(false); });",
+              "pm.test('Trim rồi vẫn báo thiếu tên', function () {",
+              "  pm.expect(b.message).to.eql('Tên danh mục không được để trống!');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04f - PUT thất bại - Tên quá 100 ký tự",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories",
+        "description": "Kỹ thuật Boundary Value Analysis (BVA): biên tên 100 ký tự, dùng 101 ký tự.\nPre-request sinh chuỗi 101 ký tự. Kỳ vọng HTTP 200, status=false,\n\"Tên danh mục quá dài (tối đa 100 ký tự)!\".",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"category_id\": {{category_id}},\n  \"name\": \"{{ten_qua_dai_put}}\",\n  \"phi_san\": 7\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('ten_qua_dai_put', 'D'.repeat(101));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const b = pm.response.json();",
+              "pm.test('Không cập nhật', function () { pm.expect(b.status).to.eql(false); });",
+              "pm.test('Thông báo quá 100 ký tự', function () {",
+              "  pm.expect(b.message).to.eql('Tên danh mục quá dài (tối đa 100 ký tự)!');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04g - PUT thất bại - Trùng tên danh mục khác",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories",
+        "description": "Kỹ thuật Decision Table (DT): đổi category_id hiện tại sang tên của một danh mục KHÁC.\nDAO kiểm tra trùng với tru_id = category_id hiện tại, nên vẫn báo trùng.\nKỳ vọng HTTP 200, status=false, \"Danh mục 'X' đã tồn tại!\". Không cập nhật dữ liệu.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"category_id\": {{category_id}},\n  \"name\": \"{{ten_danh_muc_ton_tai_put}}\",\n  \"phi_san\": 7\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const b = pm.response.json();",
+              "pm.test('Không cập nhật khi trùng tên', function () { pm.expect(b.status).to.eql(false); });",
+              "pm.test('Thông báo trùng tên', function () {",
+              "  pm.expect(b.message).to.include('đã tồn tại');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04h - PUT thất bại - Phí sàn âm",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories",
+        "description": "Kỹ thuật Boundary Value Analysis (BVA): phi_san = -1, nhỏ hơn biên dưới 0.\nKỳ vọng HTTP 200, status=false, \"Phí sàn phải từ 0% đến 50%!\".",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"category_id\": {{category_id}},\n  \"name\": \"{{ten_danh_muc_moi}}\",\n  \"phi_san\": -1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const b = pm.response.json();",
+              "pm.test('Không cập nhật phí âm', function () { pm.expect(b.status).to.eql(false); });",
+              "pm.test('Thông báo phí ngoài khoảng 0-50', function () {",
+              "  pm.expect(b.message).to.eql('Phí sàn phải từ 0% đến 50%!');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04i - PUT thất bại - Phí sàn lớn hơn 50",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories",
+        "description": "Kỹ thuật BVA: phi_san = 50.1, vượt biên trên 50.\nKỳ vọng HTTP 200, status=false, \"Phí sàn phải từ 0% đến 50%!\".",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"category_id\": {{category_id}},\n  \"name\": \"{{ten_danh_muc_moi}}\",\n  \"phi_san\": 50.1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const b = pm.response.json();",
+              "pm.test('Không cập nhật phí > 50', function () { pm.expect(b.status).to.eql(false); });",
+              "pm.test('Thông báo phí ngoài khoảng 0-50', function () {",
+              "  pm.expect(b.message).to.eql('Phí sàn phải từ 0% đến 50%!');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04j - PUT thất bại - Phí sàn không phải số",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories",
+        "description": "Kỹ thuật EP: phi_san = \"abc\" không chuyển được sang số.\nKỳ vọng HTTP 200, status=false, \"Phí sàn không hợp lệ!\".",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"category_id\": {{category_id}},\n  \"name\": \"{{ten_danh_muc_moi}}\",\n  \"phi_san\": \"abc\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const b = pm.response.json();",
+              "pm.test('Không cập nhật phí sai kiểu', function () { pm.expect(b.status).to.eql(false); });",
+              "pm.test('Thông báo phí không hợp lệ', function () {",
+              "  pm.expect(b.message).to.eql('Phí sàn không hợp lệ!');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04k - PUT thất bại - Body JSON bị cắt",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories",
+        "description": "Kỹ thuật Error Guessing: gửi JSON bị cắt nhưng khai báo application/json.\nBackend dùng get_json(silent=True) nên trả 400 có JSON lỗi, không rơi vào 500.\nKỳ vọng HTTP 400, status=false, \"Dữ liệu gửi lên không hợp lệ!\".",
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"category_id\": {{category_id}},",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
+              "const b = pm.response.json();",
+              "pm.test('Không cập nhật', function () { pm.expect(b.status).to.eql(false); });",
+              "pm.test('Thông báo dữ liệu không hợp lệ', function () {",
+              "  pm.expect(b.message).to.eql('Dữ liệu gửi lên không hợp lệ!');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04l - PUT thất bại - Thiếu category_id trong body",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories",
+        "description": "Kỹ thuật DT: bỏ hẳn category_id trong body. Vì PUT dùng /api/categories nên backend\nkhông có ID trên URL. Kỳ vọng HTTP 200, status=false, \"Thiếu ID danh mục!\".",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"{{ten_danh_muc_moi}}\",\n  \"phi_san\": 7\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const b = pm.response.json();",
+              "pm.test('Không cập nhật khi thiếu ID', function () { pm.expect(b.status).to.eql(false); });",
+              "pm.test('Thông báo thiếu ID', function () {",
+              "  pm.expect(b.message).to.eql('Thiếu ID danh mục!');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04m - PUT thất bại - category_id không hợp lệ",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories",
+        "description": "Kỹ thuật EG: category_id = \"abc\" không ép được sang int.\nKỳ vọng HTTP 400, status=false, \"ID danh mục không hợp lệ!\".",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"category_id\": \"abc\",\n  \"name\": \"{{ten_danh_muc_moi}}\",\n  \"phi_san\": 7\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
+              "const b = pm.response.json();",
+              "pm.test('Không cập nhật với ID sai kiểu', function () { pm.expect(b.status).to.eql(false); });",
+              "pm.test('Thông báo ID không hợp lệ', function () {",
+              "  pm.expect(b.message).to.eql('ID danh mục không hợp lệ!');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04n - PUT thất bại - Không tìm thấy danh mục",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories",
+        "description": "Kỹ thuật EG: category_id = 999999 (không tồn tại) với tên mới chưa từng có.\nKỳ vọng HTTP 200, status=false, \"Không tìm thấy danh mục!\".",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"category_id\": 999999,\n  \"name\": \"{{ten_moi_khong_ton_tai_put}}\",\n  \"phi_san\": 7\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('ten_moi_khong_ton_tai_put', 'Danh muc that bai ' + Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const b = pm.response.json();",
+              "pm.test('Không cập nhật danh mục thiếu', function () { pm.expect(b.status).to.eql(false); });",
+              "pm.test('Thông báo không tìm thấy', function () {",
+              "  pm.expect(b.message).to.eql('Không tìm thấy danh mục!');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04o - PUT thất bại - Chưa đăng nhập",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{hostNoSession}}/api/categories",
+        "description": "Kỹ thuật Access Matrix (AM): dùng host {{hostNoSession}} để không gửi cookie phiên\nQuản lý (cookie được lưu cho localhost). Kỳ vọng HTTP 403, status=false,\n\"Bạn chưa đăng nhập!\". Không làm thay đổi dữ liệu.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"category_id\": {{category_id}},\n  \"name\": \"{{ten_danh_muc_moi}}\",\n  \"phi_san\": 7\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const base = pm.variables.replaceIn('{{baseUrl}}');",
+              "const alt = base.indexOf('//localhost') >= 0",
+              "  ? base.replace('//localhost', '//127.0.0.1')",
+              "  : base.replace('//127.0.0.1', '//localhost');",
+              "pm.collectionVariables.set('hostNoSession', alt);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 403', function () { pm.response.to.have.status(403); });",
+              "const b = pm.response.json();",
+              "pm.test('Từ chối PUT khi chưa đăng nhập', function () { pm.expect(b.status).to.eql(false); });",
+              "pm.test('Thông báo chưa đăng nhập', function () {",
+              "  pm.expect(b.message).to.eql('Bạn chưa đăng nhập!');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - DELETE danh muc",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories",
+        "description": "Xoa danh muc theo id truyen trong body JSON (khong dat id tren URL).\nDuong dan van la /api/categories; backend doc category_id tu body.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"category_id\": {{category_id}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const b = pm.response.json();",
+              "pm.test('Xoa thanh cong', function () { pm.expect(b.status).to.eql(true); });",
+              "pm.test('Thong bao xoa', function () { pm.expect(b.message).to.include('xóa danh mục'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 - GET xac nhan da xoa",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/categories"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const b = pm.response.json();",
+              "const tenMoi = pm.collectionVariables.get('ten_danh_muc_moi');",
+              "const found = (b.data || []).find(function (c) { return c.category_name === tenMoi; });",
+              "pm.test('Danh muc da bi xoa khoi danh sach', function () { pm.expect(found).to.be.undefined; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 - GET danh sách (lấy tên có sẵn để test trùng)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/categories",
+        "description": "Bước chuẩn bị cho nhóm kiểm thử POST thất bại. Đọc danh sách danh mục hiện có\nvà lưu tên của danh mục đầu tiên vào biến `ten_danh_muc_ton_tai` để dùng cho\ntrường hợp \"trùng tên\". Request chỉ đọc, không tạo dữ liệu."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const b = pm.response.json();",
+              "pm.test('Co danh muc de test trung ten', function () {",
+              "  pm.expect(b.status).to.eql(true);",
+              "  pm.expect(b.data).to.be.an('array');",
+              "  pm.expect(b.data.length).to.be.above(0);",
+              "});",
+              "if (b.data && b.data.length > 0) {",
+              "  pm.collectionVariables.set('ten_danh_muc_ton_tai', b.data[0].category_name);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 - POST thất bại - Trùng tên danh mục",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories",
+        "description": "Kỹ thuật: Decision Table (DT) - nhánh \"tên đã tồn tại\".\nGửi tên của một danh mục đang có (viết hoa + thêm khoảng trắng hai đầu) để kiểm\ntra DAO so sánh không phân biệt hoa/thường và tự trim trước khi báo trùng.\nKỳ vọng: HTTP 200, status = false, không tạo thêm bản ghi.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"{{ten_danh_muc_ton_tai_hoa}}\",\n  \"phi_san\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ten = pm.collectionVariables.get('ten_danh_muc_ton_tai') || '';",
+              "pm.collectionVariables.set('ten_danh_muc_ton_tai_hoa', '  ' + ten.toUpperCase() + '  ');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const b = pm.response.json();",
+              "const ten = pm.collectionVariables.get('ten_danh_muc_ton_tai') || '';",
+              "pm.test('Khong tao danh muc trung', function () { pm.expect(b.status).to.eql(false); });",
+              "pm.test('Thong bao trung ten', function () {",
+              "  pm.expect(b.message).to.include('đã tồn tại');",
+              "  pm.expect(b.message.toLowerCase()).to.include(ten.toLowerCase());",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 - POST thất bại - Tên rỗng",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories",
+        "description": "Kỹ thuật: Equivalence Partitioning (EP) - lớp không hợp lệ \"chuỗi rỗng\".\nKỳ vọng: HTTP 200, status = false, thông báo \"Tên danh mục không được để trống!\".",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"\",\n  \"phi_san\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const b = pm.response.json();",
+              "pm.test('Tu choi tao danh muc', function () { pm.expect(b.status).to.eql(false); });",
+              "pm.test('Thong bao ten rong', function () {",
+              "  pm.expect(b.message).to.eql('Tên danh mục không được để trống!');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 - POST thất bại - Tên quá 100 ký tự",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories",
+        "description": "Kỹ thuật: Boundary Value Analysis (BVA) - biên trên của tên danh mục là 100 ký tự,\ngửi 101 ký tự (giá trị vừa vượt biên).\nKỳ vọng: HTTP 200, status = false, thông báo \"Tên danh mục quá dài (tối đa 100 ký tự)!\".",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"{{ten_qua_dai}}\",\n  \"phi_san\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('ten_qua_dai', 'D'.repeat(101));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const b = pm.response.json();",
+              "pm.test('Ten gui len dai 101 ky tu', function () {",
+              "  pm.expect(pm.collectionVariables.get('ten_qua_dai').length).to.eql(101);",
+              "});",
+              "pm.test('Tu choi tao danh muc', function () { pm.expect(b.status).to.eql(false); });",
+              "pm.test('Thong bao ten qua dai', function () {",
+              "  pm.expect(b.message).to.eql('Tên danh mục quá dài (tối đa 100 ký tự)!');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 - POST thất bại - Phí sàn âm",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories",
+        "description": "Kỹ thuật: Boundary Value Analysis (BVA) - phí sàn hợp lệ là 0..50, gửi -1\n(giá trị ngay dưới biên dưới).\nKỳ vọng: HTTP 200, status = false, thông báo \"Phí sàn phải từ 0% đến 50%!\".",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Danh muc phi san am\",\n  \"phi_san\": -1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const b = pm.response.json();",
+              "pm.test('Tu choi tao danh muc', function () { pm.expect(b.status).to.eql(false); });",
+              "pm.test('Thong bao phi san ngoai mien', function () {",
+              "  pm.expect(b.message).to.eql('Phí sàn phải từ 0% đến 50%!');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 - POST thất bại - Phí sàn lớn hơn 50",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories",
+        "description": "Kỹ thuật: Boundary Value Analysis (BVA) - gửi 50.1, giá trị ngay trên biên trên\n(50) của phí sàn.\nKỳ vọng: HTTP 200, status = false, thông báo \"Phí sàn phải từ 0% đến 50%!\".",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Danh muc phi san 50.1\",\n  \"phi_san\": 50.1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const b = pm.response.json();",
+              "pm.test('Tu choi tao danh muc', function () { pm.expect(b.status).to.eql(false); });",
+              "pm.test('Thong bao phi san ngoai mien', function () {",
+              "  pm.expect(b.message).to.eql('Phí sàn phải từ 0% đến 50%!');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 - POST thất bại - Phí sàn không phải số",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories",
+        "description": "Kỹ thuật: Equivalence Partitioning (EP) - lớp không hợp lệ \"không phải số\".\nGửi chuỗi \"abc\" cho phí sàn; hàm doc_phi_san không ép được sang float.\nKỳ vọng: HTTP 200, status = false, thông báo \"Phí sàn không hợp lệ!\".",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Danh muc phi san chu\",\n  \"phi_san\": \"abc\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const b = pm.response.json();",
+              "pm.test('Tu choi tao danh muc', function () { pm.expect(b.status).to.eql(false); });",
+              "pm.test('Thong bao phi san khong hop le', function () {",
+              "  pm.expect(b.message).to.eql('Phí sàn không hợp lệ!');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 - POST thất bại - Body không phải JSON hợp lệ",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories",
+        "description": "Kỹ thuật: Error Guessing (EG) - client gửi JSON bị thiếu (body cắt cụt) nhưng vẫn\nkhai báo Content-Type application/json. Flask không parse được body nên trả 400\ntrước khi vào BUS, dữ liệu không được ghi.\nKỳ vọng: HTTP 400, response là HTML (không phải JSON nghiệp vụ).",
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"name\": \"Danh muc loi JSON\", ",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
+              "pm.test('Khong tra ve JSON nghiep vu', function () {",
+              "  const ct = pm.response.headers.get('Content-Type') || '';",
+              "  pm.expect(ct).to.include('text/html');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 - POST thất bại - Chưa đăng nhập",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{hostNoSession}}/api/categories",
+        "description": "Kỹ thuật: Access Matrix (AM) - gọi endpoint ghi khi không có phiên đăng nhập.\nRequest dùng host dự phòng `{{hostNoSession}}` (127.0.0.1) trong khi phiên Quản lý\nđược lưu cho host `localhost`, nên cookie phiên không được gửi kèm. Cách này cố ý\nkhông phụ thuộc thứ tự chạy và không cần xóa cookie của các request trước.\nKỳ vọng: HTTP 403, status = false, thông báo \"Bạn chưa đăng nhập!\".",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Danh muc chua dang nhap\",\n  \"phi_san\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const base = pm.variables.replaceIn('{{baseUrl}}');",
+              "const alt = base.indexOf('//localhost') >= 0",
+              "  ? base.replace('//localhost', '//127.0.0.1')",
+              "  : base.replace('//127.0.0.1', '//localhost');",
+              "pm.collectionVariables.set('hostNoSession', alt);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 403', function () { pm.response.to.have.status(403); });",
+              "const b = pm.response.json();",
+              "pm.test('Tu choi khi chua dang nhap', function () { pm.expect(b.status).to.eql(false); });",
+              "pm.test('Thong bao chua dang nhap', function () {",
+              "  pm.expect(b.message).to.eql('Bạn chưa đăng nhập!');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 - Đăng nhập Khách hàng (chuẩn bị test sai quyền)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/dang-nhap",
+        "description": "Đổi phiên hiện tại sang tài khoản Customer để kiểm tra phân quyền ở request 19.\nRequest 20 sẽ đăng nhập lại Quản lý để khôi phục phiên cho các lần chạy sau.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tendangnhap\": \"khach1\",\n  \"mat_khau\": \"123456\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const b = pm.response.json();",
+              "pm.test('Dang nhap Customer thanh cong', function () { pm.expect(b.status).to.eql(true); });",
+              "pm.test('Dung vai tro Customer', function () {",
+              "  pm.expect(b.data.ten_vai_tro).to.eql('Customer');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 - POST thất bại - Sai quyền (Customer)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories",
+        "description": "Kỹ thuật: Access Matrix (AM) - Customer đã đăng nhập nhưng gọi endpoint chỉ dành cho\nQuản lý. Dữ liệu gửi lên hợp lệ để chắc chắn request bị chặn bởi phân quyền chứ không\nphải bởi validate.\nKỳ vọng: HTTP 403, status = false, thông báo \"Bạn không có quyền thực hiện chức năng này!\".",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Danh muc customer tao\",\n  \"phi_san\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 403', function () { pm.response.to.have.status(403); });",
+              "const b = pm.response.json();",
+              "pm.test('Chan Customer tao danh muc', function () { pm.expect(b.status).to.eql(false); });",
+              "pm.test('Thong bao sai quyen', function () {",
+              "  pm.expect(b.message).to.eql('Bạn không có quyền thực hiện chức năng này!');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 - Đăng nhập lại Quản lý (khôi phục phiên)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/dang-nhap",
+        "description": "Khôi phục phiên Quản lý sau khi test sai quyền, để collection có thể chạy lại\nhoặc chạy tiếp các request khác mà không cần đăng nhập thủ công.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tendangnhap\": \"quanly1\",\n  \"mat_khau\": \"123456\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const b = pm.response.json();",
+              "pm.test('Khoi phuc phien Quan ly', function () { pm.expect(b.status).to.eql(true); });",
+              "pm.test('Dung vai tro Quan ly', function () {",
+              "  pm.expect(b.data.ten_vai_tro).to.eql('Quản lý');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "hostNoSession",
+      "value": "http://127.0.0.1:5000"
+    },
+    {
+      "key": "ten_danh_muc",
+      "value": ""
+    },
+    {
+      "key": "ten_danh_muc_moi",
+      "value": ""
+    },
+    {
+      "key": "category_id",
+      "value": ""
+    },
+    {
+      "key": "ten_danh_muc_ton_tai",
+      "value": ""
+    },
+    {
+      "key": "ten_danh_muc_ton_tai_hoa",
+      "value": ""
+    },
+    {
+      "key": "ten_danh_muc_ton_tai_put",
+      "value": ""
+    },
+    {
+      "key": "ten_qua_dai_put",
+      "value": ""
+    },
+    {
+      "key": "ten_moi_khong_ton_tai_put",
+      "value": ""
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+$kind: http-request
+name: 15 - POST thất bại - Phí sàn không phải số
+description: |-
+  Kỹ thuật: Equivalence Partitioning (EP) - lớp không hợp lệ "không phải số".
+  Gửi chuỗi "abc" cho phí sàn; hàm doc_phi_san không ép được sang float.
+  Kỳ vọng: HTTP 200, status = false, thông báo "Phí sàn không hợp lệ!".
+url: "{{baseUrl}}/api/categories"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "name": "Danh muc phi san chu",
+      "phi_san": "abc"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      const b = pm.response.json();
+      pm.test('Tu choi tao danh muc', function () { pm.expect(b.status).to.eql(false); });
+      pm.test('Thong bao phi san khong hop le', function () {
+        pm.expect(b.message).to.eql('Phí sàn không hợp lệ!');
+      });
+    language: text/javascript
+order: 8800

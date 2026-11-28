@@ -1,0 +1,39 @@
+{
+  "id": "pobby-debug",
+  "version": "2.0",
+  "name": "debug",
+  "url": "http://localhost:5000",
+  "tests": [
+    {
+      "id": "t1",
+      "name": "debug flow",
+      "commands": [
+        {"id": "1", "comment": "", "command": "open", "target": "/", "targets": [], "value": ""},
+        {"id": "2", "comment": "", "command": "waitForElementVisible", "target": "id=hdrAuthBtn", "targets": [], "value": "15000"},
+        {"id": "3", "comment": "", "command": "click", "target": "id=hdrAuthBtn", "targets": [], "value": ""},
+        {"id": "4", "comment": "", "command": "waitForElementVisible", "target": "css=#authModal.show", "targets": [], "value": "10000"},
+        {"id": "5", "comment": "", "command": "type", "target": "id=loginUsername", "targets": [], "value": "khach1"},
+        {"id": "6", "comment": "", "command": "type", "target": "id=loginPass", "targets": [], "value": "123456"},
+        {"id": "7", "comment": "", "command": "click", "target": "css=#formLogin button[type=submit]", "targets": [], "value": ""},
+        {"id": "8", "comment": "", "command": "waitForElementVisible", "target": "css=.add-cart-btn", "targets": [], "value": "15000"},
+        {"id": "9", "comment": "", "command": "pause", "target": "2500", "targets": [], "value": ""},
+        {"id": "10", "comment": "", "command": "storeText", "target": "id=cartBadge", "targets": [], "value": "truoc"},
+        {"id": "11", "comment": "", "command": "echo", "target": "TRUOC=${truoc}", "targets": [], "value": ""},
+        {"id": "12", "comment": "", "command": "storeText", "target": "id=toast", "targets": [], "value": "toast0"},
+        {"id": "13", "comment": "", "command": "echo", "target": "TOAST0=${toast0}", "targets": [], "value": ""},
+        {"id": "13b", "comment": "", "command": "waitForElementNotVisible", "target": "css=#authModal.show", "targets": [], "value": "10000"},
+        {"id": "13c", "comment": "", "command": "echo", "target": "MODAL_CLOSED", "targets": [], "value": ""},
+        {"id": "14", "comment": "", "command": "executeScript", "target": "document.querySelector('.add-cart-btn').click(); return 'clicked';", "targets": [], "value": "jsclick"},
+        {"id": "14b", "comment": "", "command": "echo", "target": "JSCLICK=${jsclick}", "targets": [], "value": ""},
+        {"id": "15", "comment": "", "command": "pause", "target": "3000", "targets": [], "value": ""},
+        {"id": "16", "comment": "", "command": "storeText", "target": "id=cartBadge", "targets": [], "value": "sau"},
+        {"id": "17", "comment": "", "command": "echo", "target": "SAU=${sau}", "targets": [], "value": ""},
+        {"id": "18", "comment": "", "command": "storeText", "target": "id=toast", "targets": [], "value": "toast1"},
+        {"id": "19", "comment": "", "command": "echo", "target": "TOAST1=${toast1}", "targets": [], "value": ""}
+      ]
+    }
+  ],
+  "suites": [{"id": "s1", "name": "debug", "persistSession": false, "parallel": false, "timeout": 300, "tests": ["t1"]}],
+  "urls": ["http://localhost:5000"],
+  "plugins": []
+}
